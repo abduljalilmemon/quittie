@@ -1,0 +1,64 @@
+# Contributing to Quittie
+
+We are three people, each owning one area (`area:app`, `area:backend`, `area:platform`). See [docs/PLAN.md](docs/PLAN.md). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
+
+## Workflow
+
+1. Pick an issue from the project board and move it to **In progress**.
+2. Create a branch from the latest `main`.
+3. Open a pull request early (a draft is fine). Fill in the template.
+4. Get **1 approval** and **green CI**, then merge it yourself (squash merge).
+5. Delete the branch. The issue moves to **Done**.
+
+Nobody pushes to `main` directly.
+
+## Branch names
+
+`<type>/<short-description>`, lowercase with dashes. Types are the same as for commits (below).
+
+```
+feat/group-invite-link
+fix/split-rounding
+chore/repo-foundation
+docs/api-contract
+```
+
+## Small pull requests
+
+- One feature or fix per PR.
+- Aim for under about **300 changed lines** (lock files and generated files don't count).
+- If it grows bigger, split it: for example, the data model first, then the endpoint, then the screen.
+- Reviews rotate. Review within one day if you can. Ask questions rather than rewrite.
+
+## Commit messages: Conventional Commits
+
+```
+<type>(<optional scope>): <short summary in present tense>
+```
+
+| Type | Use for |
+| --- | --- |
+| `feat` | A new feature |
+| `fix` | A bug fix |
+| `docs` | Documentation only |
+| `test` | Adding or fixing tests |
+| `refactor` | Code change that neither fixes a bug nor adds a feature |
+| `chore` | Tooling, dependencies, repo setup |
+| `ci` | GitHub Actions changes |
+
+Scopes are usually the area: `app`, `backend`, `platform`. Examples:
+
+```
+feat(backend): add equal split with leftover cents
+fix(app): show amounts with two decimals on web
+ci: run pytest only when backend has code
+```
+
+Since we squash merge, the **PR title** becomes the commit on `main`, so write the PR title in this format too.
+
+## Rules that are not up for debate
+
+- **Money is integer cents. Never floats.** Read [docs/money-rules.md](docs/money-rules.md).
+- **The app must keep working on the web** (Expo web). The beta is web-first.
+- **No secrets in the repo.** Use `.env` (ignored) and keep an `.env.example` with dummy values.
+- **No personal data** (names, emails, IBANs) in logs, error reports or test fixtures.

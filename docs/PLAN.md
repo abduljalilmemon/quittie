@@ -1,0 +1,123 @@
+# Quittie plan
+
+> Split the bill. Stay quitt.
+
+This is the plan all three of us follow. If it's not here or on the project board, it's not part of this sprint.
+Full reasoning: [Quittie project plan v2](https://claude.ai/artifact/AGvjLp896j4oWXxj6F6jgk).
+
+## Goal
+
+- **31 Jan 2027:** private beta for 20 friends (web version, works on iPhone and Android browsers).
+- **14 Feb 2027:** beta ends. Feature freeze, exam break.
+- **April 2027:** public launch to BTU student associations.
+
+### How we know it worked
+
+| Milestone | Target |
+| --- | --- |
+| Beta (31 Jan) | 20 users, 5 groups with at least one expense each |
+| End of beta (14 Feb) | 100 expenses, 10 settle-ups, zero money bugs (every group's balances sum to 0) |
+| Launch (April) | 100 users, 30% add an expense in their second week |
+
+## Who owns what
+
+| Area | Owner | Label |
+| --- | --- | --- |
+| App / frontend | _TBD_ | `area:app` |
+| Backend + money logic | _TBD_ | `area:backend` |
+| Payments, platform + AI | Jay | `area:platform` |
+
+Each owner writes their own code, tests and a short write-up in `docs/`. Help with hints, never by taking over someone's feature.
+
+## Decide at kickoff (before week 1 work starts)
+
+- [ ] Confirm owners for each area
+- [ ] Web version for the beta; Apple developer account ($99/year) only once people keep using it
+- [ ] Auth: Supabase Auth (suggested) or own JWT
+- [ ] Money rules: integer cents; leftover cents of an uneven split go to members in a fixed order (by member id)
+- [ ] API contract: list main endpoints in `docs/api.md`
+- [ ] Check the BTU exam calendar; move dates if exams start before 15 Feb
+
+## Week by week
+
+Every task below is a GitHub issue in the matching milestone. Tick it here when the issue closes.
+
+### Week 0: Holidays (21 Dec – 3 Jan)
+
+- [ ] **Platform:** repo foundation PR (license, PR template, CONTRIBUTING, CI, folder layout)
+- [ ] **Platform:** kickoff call agenda
+- [ ] **App / Backend:** optional tutorials (Expo, FastAPI)
+
+### Week 1: Setup (4 – 10 Jan)
+
+- [ ] **App:** Expo app runs in the browser and on a phone, navigation, login screen
+- [ ] **Backend:** FastAPI skeleton, Postgres, first data model and migration
+- [ ] **Backend:** API contract in `docs/api.md`
+- [ ] **Platform:** branch protection on `main`, project board
+- [ ] **Platform:** money rules in `docs/money-rules.md`
+- [ ] **Platform:** CI runs lint and tests for both `app/` and `backend/`
+
+### Week 2: Groups (11 – 17 Jan)
+
+- [ ] **App:** create group, invite link, group list
+- [ ] **Backend:** users, groups, invites API + tests
+- [ ] **Platform:** staging deploy (backend + web app), Sentry error tracking
+- [ ] **Platform:** GiroCode prototype; test the web app on a real iPhone
+
+### Week 3: Expenses (18 – 24 Jan)
+
+- [ ] **App:** add expense screen, expense list
+- [ ] **Backend:** expenses API, equal and exact splits, balances
+- [ ] **Backend:** CI test: every group's balances sum to 0
+- [ ] **Platform:** GiroCode + PayPal.me generator with tests
+- [ ] **Platform:** privacy policy page, delete-account endpoint
+
+### Week 4: Settle up + beta (25 – 31 Jan)
+
+- [ ] **App:** balances screen, settle-up screen with QR
+- [ ] **Backend:** debt simplification + tests
+- [ ] **Platform:** settle-up API, production deploy
+- [ ] **Everyone:** beta to 20 friends on 31 Jan
+
+### Week 5: Feedback (1 – 7 Feb)
+
+- [ ] **Everyone:** fix bugs beta users report in your area
+- [ ] **Platform:** weekly metrics (users, groups, expenses, settle-ups)
+- [ ] **Platform:** collect 20 real receipts for testing
+
+### Week 6: Freeze (8 – 14 Feb)
+
+- [ ] **App:** empty and loading states, polish
+- [ ] **Backend:** API hardening (validation, error messages)
+- [ ] **Platform:** receipt scan prototype + accuracy test (only if the beta is stable)
+- [ ] **Everyone:** decide on the Apple developer account
+
+### Exams (mid Feb – March)
+
+Pause. Platform keeps the app running and answers bug reports only.
+
+### April: Launch
+
+Launch to student associations. Receipt scan and TestFlight if ready.
+
+## Scope
+
+**Beta must have:** email login, groups with invite links, expenses (equal or exact split), balances, debt simplification, settle-up with GiroCode and PayPal.me, delete account, euro only, works in the phone browser.
+
+**If time allows (weeks 5–6):** receipt scan, payment reminder after 3 days.
+
+**Later:** iPhone/Android apps, natural-language entry, multi-currency, voice entry, insights, Zutro link.
+
+**Not doing:** holding or moving money, bank connections.
+
+If a week slips, cut from "if time allows" first. The beta date only moves if balances are wrong.
+
+## Rules
+
+- No pushing to `main`. Every change is a pull request with 1 approval and green CI.
+- Pull requests under about 300 lines, one feature each. Reviews rotate.
+- Money is integer cents. Never floats.
+- Every task lives on the project board: To do, In progress, Done.
+- Weekly 30-minute check-in: what I did, what's next, where I'm stuck.
+- Silent for a week? We talk at the next check-in. Nobody does someone else's part.
+- New ideas go to the Later list, never into the current week.

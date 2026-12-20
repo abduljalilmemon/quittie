@@ -7,8 +7,9 @@ We are three people, each owning one area (`area:app`, `area:backend`, `area:pla
 1. Pick an issue from the project board and move it to **In progress**.
 2. Create a branch from the latest `main`.
 3. Open a pull request early (a draft is fine). Fill in the template.
-4. Get **1 approval** and **green CI**, then merge it yourself (squash merge).
-5. Delete the branch. The issue moves to **Done**.
+4. Update docs/PROGRESS.md in your PR: add one line under "Done" (date, PR link, what it does).
+5. Get **1 approval** and **green CI**, then merge it yourself (squash merge).
+6. Delete the branch. The issue moves to **Done**.
 
 Nobody pushes to `main` directly.
 

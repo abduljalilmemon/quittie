@@ -1,4 +1,7 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Annotated
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -9,6 +12,18 @@ class Settings(BaseSettings):
     # The default matches docker-compose.yml, for local development only.
     # Staging and production must set DATABASE_URL.
     database_url: str = "postgresql+psycopg://quittie:quittie@localhost:5432/quittie"
+
+    # Web origins allowed to call the API from a browser (CORS), comma-separated.
+    # The default is the Expo web dev server. Phones don't need this.
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:8081"]
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            # Origins never end with "/", so drop one if it was pasted in.
+            return [o.strip().rstrip("/") for o in value.split(",") if o.strip()]
+        return value
 
 
 settings = Settings()

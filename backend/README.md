@@ -1,14 +1,38 @@
 # backend
 
-The Quittie API: FastAPI (Python) with PostgreSQL. Owner: `area:backend`.
+The Quittie API: FastAPI (Python 3.12) with PostgreSQL. Owner: `area:backend`.
+
+## Run locally
+
+Needs [uv](https://docs.astral.sh/uv/) and Docker. From `backend/`:
+
+```sh
+docker compose up -d --wait               # start Postgres
+uv run alembic upgrade head               # apply migrations (installs Python 3.12 and deps on first run)
+uv run uvicorn app.main:app --reload      # API on http://localhost:8000, try /health and /docs
+```
+
+Settings come from environment variables (see `app/settings.py`). The defaults match `docker-compose.yml`, so `.env` is optional locally. Copy `.env.example` to `.env` to change them.
+
+## Check before you push
+
+```sh
+uv run ruff check . && uv run ruff format --check . && uv run pytest
+```
+
+Tests need the database from `docker compose up -d`.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `app/main.py` | FastAPI app and `GET /health` |
+| `app/settings.py` | Settings from env vars (pydantic-settings) |
+| `app/db.py` | SQLAlchemy engine, session, `Base` for models |
+| `migrations/` | Alembic migrations (none yet). New one: `uv run alembic revision --autogenerate -m "..."` |
+| `tests/` | pytest |
+
+## Rules
 
 - Money is integer cents (`BIGINT` in Postgres, `int` in Python). Never `float`. See [docs/money-rules.md](../docs/money-rules.md).
 - Payment helpers (GiroCode, PayPal.me) are owned by `area:platform`. See [docs/girocode.md](../docs/girocode.md).
-
-## CI
-
-CI runs here only once there is at least one `.py` file in `backend/`. It then:
-
-- installs `requirements.txt` / `requirements-dev.txt`, or the project in `pyproject.toml` (with a `dev` extra if there is one)
-- runs `ruff check backend` and `ruff format --check backend`
-- runs `pytest` in `backend/`

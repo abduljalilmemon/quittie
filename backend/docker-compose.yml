@@ -1,0 +1,20 @@
+# Local development database only. Not for staging or production.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: quittie
+      POSTGRES_PASSWORD: quittie
+      POSTGRES_DB: quittie
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quittie -d quittie"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  pgdata:

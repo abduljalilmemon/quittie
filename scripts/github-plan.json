@@ -1,0 +1,271 @@
+{
+  "milestones": [
+    {
+      "title": "Week 0: Holidays",
+      "due_on": "2027-01-03T23:59:59Z",
+      "description": "Repo foundation and kickoff prep."
+    },
+    {
+      "title": "Week 1: Setup",
+      "due_on": "2027-01-10T23:59:59Z",
+      "description": "Everything runs; key decisions written down."
+    },
+    {
+      "title": "Week 2: Groups",
+      "due_on": "2027-01-17T23:59:59Z",
+      "description": "Users can create groups and invite friends."
+    },
+    {
+      "title": "Week 3: Expenses",
+      "due_on": "2027-01-24T23:59:59Z",
+      "description": "Users can add expenses and see balances."
+    },
+    {
+      "title": "Week 4: Settle up + beta",
+      "due_on": "2027-01-31T23:59:59Z",
+      "description": "Settle up works. Beta to 20 friends on 31 Jan."
+    },
+    {
+      "title": "Week 5: Feedback",
+      "due_on": "2027-02-07T23:59:59Z",
+      "description": "Fix what beta users hit."
+    },
+    {
+      "title": "Week 6: Freeze",
+      "due_on": "2027-02-14T23:59:59Z",
+      "description": "Polish and freeze before exams."
+    }
+  ],
+  "labels": [
+    {
+      "name": "area:app",
+      "color": "1d76db"
+    },
+    {
+      "name": "area:backend",
+      "color": "0e8a16"
+    },
+    {
+      "name": "area:platform",
+      "color": "d93f0b"
+    }
+  ],
+  "issues": [
+    {
+      "title": "Repo foundation: license, PR template, CONTRIBUTING, CI, folders",
+      "milestone": "Week 0: Holidays",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** MIT license, PR template, CONTRIBUTING.md, CI workflow, and the folder layout from docs/PLAN.md are on `main`. CI is green.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Kickoff call agenda",
+      "milestone": "Week 0: Holidays",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** An agenda covering every item under \"Decide at kickoff\" in docs/PLAN.md is shared with the team.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Expo app runs on web and phone, with navigation and login screen",
+      "milestone": "Week 1: Setup",
+      "labels": [
+        "area:app"
+      ],
+      "body": "**Done when:** `app/` runs with `npx expo start` in the browser and on a phone. Navigation is set up. Login screen exists (can be wired to auth later). Avoid phone-only libraries so the web build keeps working.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "FastAPI skeleton with Postgres and first migration",
+      "milestone": "Week 1: Setup",
+      "labels": [
+        "area:backend"
+      ],
+      "body": "**Done when:** `backend/` runs locally, connects to Postgres, has a health endpoint and a first Alembic migration for users and groups. pytest runs.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "API contract in docs/api.md",
+      "milestone": "Week 1: Setup",
+      "labels": [
+        "area:backend"
+      ],
+      "body": "**Done when:** Main endpoints (auth, groups, invites, expenses, balances, settle-up) listed with request and response shapes. App owner has reviewed it.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Branch protection on main and project board",
+      "milestone": "Week 1: Setup",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** `main` needs a pull request, 1 approval and green CI. Project board has To do, In progress, Done, with all issues added.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Money rules doc",
+      "milestone": "Week 1: Setup",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** `docs/money-rules.md`: amounts are integer cents, how uneven splits are rounded, who gets the leftover cents, with worked examples. Backend owner has reviewed it.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "CI covers app and backend",
+      "milestone": "Week 1: Setup",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** CI runs lint and tests for both `app/` and `backend/` on every pull request.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Create group, invite link, group list",
+      "milestone": "Week 2: Groups",
+      "labels": [
+        "area:app"
+      ],
+      "body": "**Done when:** A user can create a group, copy an invite link, and see their groups. Opening the link in a browser joins the group.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Users, groups and invites API with tests",
+      "milestone": "Week 2: Groups",
+      "labels": [
+        "area:backend"
+      ],
+      "body": "**Done when:** Endpoints from docs/api.md for users, groups and invites work and have tests.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Staging deploy for backend and web app",
+      "milestone": "Week 2: Groups",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** Every merge to `main` deploys to staging. Database and backend in an EU region. Cold start time measured and written down.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Sentry error tracking",
+      "milestone": "Week 2: Groups",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** Backend and web app send errors to Sentry (free tier). No personal data in error reports.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "GiroCode prototype and iPhone check",
+      "milestone": "Week 2: Groups",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** A script makes a valid GiroCode (EPC QR) that a German banking app scans correctly. Web app tested on a real iPhone; problems noted.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Add expense screen and expense list",
+      "milestone": "Week 3: Expenses",
+      "labels": [
+        "area:app"
+      ],
+      "body": "**Done when:** A user can add an expense (amount, who paid, equal or exact split) and see the group's expense list.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Expenses API, equal and exact splits, balances",
+      "milestone": "Week 3: Expenses",
+      "labels": [
+        "area:backend"
+      ],
+      "body": "**Done when:** Expenses API follows docs/money-rules.md. Balances per group and overall. Tests cover uneven cents.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "CI test: every group's balances sum to 0",
+      "milestone": "Week 3: Expenses",
+      "labels": [
+        "area:backend"
+      ],
+      "body": "**Done when:** A test creates random groups and expenses and checks balances always sum to 0. Runs in CI.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "GiroCode and PayPal.me generator with tests",
+      "milestone": "Week 3: Expenses",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** Backend returns GiroCode payload and PayPal.me link for a debt. Tests cover amounts in cents, long names and missing IBAN.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Privacy policy page and delete-account endpoint",
+      "milestone": "Week 3: Expenses",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** Privacy page says what is stored and why. Deleting an account removes personal data; past expenses show \"Deleted user\" and balances still add up.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Balances and settle-up screens with QR",
+      "milestone": "Week 4: Settle up + beta",
+      "labels": [
+        "area:app"
+      ],
+      "body": "**Done when:** Balances screen shows who owes whom. Settle-up screen shows the GiroCode QR and PayPal.me link and can mark a debt as paid.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Debt simplification with tests",
+      "milestone": "Week 4: Settle up + beta",
+      "labels": [
+        "area:backend"
+      ],
+      "body": "**Done when:** Algorithm returns the fewest transfers to settle a group. Tests include a group of 6 with many expenses.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Settle-up API and production deploy",
+      "milestone": "Week 4: Settle up + beta",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** Settle-up endpoint records payments. Production deploy is live with its own database.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Beta launch to 20 friends",
+      "milestone": "Week 4: Settle up + beta",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** Invite message sent, 20 users signed up, feedback channel set up.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Weekly beta metrics",
+      "milestone": "Week 5: Feedback",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** Users, groups, expenses and settle-ups counted each week and compared with the targets in docs/PLAN.md.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Collect 20 real receipts",
+      "milestone": "Week 5: Feedback",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** 20 receipt photos (REWE, Lidl, restaurants) in `ai/test-receipts/` with the correct items and totals written down. No personal data on them.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Empty and loading states, polish",
+      "milestone": "Week 6: Freeze",
+      "labels": [
+        "area:app"
+      ],
+      "body": "**Done when:** Every screen has an empty state and a loading state. Top beta complaints fixed.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "API hardening",
+      "milestone": "Week 6: Freeze",
+      "labels": [
+        "area:backend"
+      ],
+      "body": "**Done when:** Input validation and clear error messages on every endpoint. No 500 errors from bad input.\n\nSee docs/PLAN.md."
+    },
+    {
+      "title": "Receipt scan prototype and accuracy test (if beta is stable)",
+      "milestone": "Week 6: Freeze",
+      "labels": [
+        "area:platform"
+      ],
+      "body": "**Done when:** Backend sends a receipt photo to a vision model and gets items as JSON. Accuracy measured on the 20 test receipts.\n\nSee docs/PLAN.md."
+    }
+  ]
+}

@@ -14,8 +14,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://quittie:quittie@localhost:5432/quittie"
 
     # Web origins allowed to call the API from a browser (CORS), comma-separated.
-    # The default is the Expo web dev server. Phones don't need this.
-    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:8081"]
+    # The default is the Next.js dev server (frontend/, `npm run dev`).
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
 
     @field_validator("cors_origins", mode="before")
     @classmethod

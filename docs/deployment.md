@@ -54,12 +54,10 @@ The week-long pause makes Supabase Free risky for a staging database nobody touc
 
 ## Web frontend
 
-We currently have **two frontends**, and the team hasn't decided which one the beta uses (see [PROGRESS.md](PROGRESS.md)). Hosting differs:
+The web beta is the **Next.js app in `frontend/`** (owner Shaheryar; team decision, 21 Dec 2026).
 
-- **`frontend/` (Next.js, owner Shaheryar):** the natural host is **Vercel**. Its Hobby plan is free but **personal / non-commercial only**: fine for a free student beta, to be reviewed if Quittie ever earns money. Set server functions to an EU region (Frankfurt) if they handle personal data.
-- **`app/` (Expo web):** `npx expo export --platform web` gives static files. Any static host works for free: Render static sites, Railway static Websites, Vercel.
-
-Whichever is used, the backend's `CORS_ORIGINS` must list its address.
+- The natural host is **Vercel**. Its Hobby plan is free but **personal / non-commercial only**: fine for a free student beta, to be reviewed if Quittie ever earns money. Set server functions to an EU region (Frankfurt) if they handle personal data.
+- The backend's `CORS_ORIGINS` must list the frontend's address (locally the default is `http://localhost:3000`).
 
 ## Next steps (issue "Staging deploy for backend and web app")
 

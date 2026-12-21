@@ -7,7 +7,7 @@ import { Logo } from "./Logo";
 export function SiteHeader() {
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
         <Link href="/" aria-label="Quittie home">
           <Logo />
         </Link>
@@ -15,7 +15,9 @@ export function SiteHeader() {
           <ButtonLink href="/login" variant="secondary">
             Log in
           </ButtonLink>
-          <ButtonLink href="/signup">Sign up</ButtonLink>
+          <ButtonLink href="/signup">
+            Sign up
+          </ButtonLink>
         </nav>
       </div>
     </header>

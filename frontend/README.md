@@ -29,14 +29,17 @@ src/
 │   ├── globals.css           Tailwind + brand colors
 │   └── (auth)/               Route group: not part of the URL
 │       ├── layout.tsx        Centered card layout for auth pages
-│       ├── login/page.tsx    /login
-│       └── signup/page.tsx   /signup
+│       ├── login/page.tsx            /login
+│       ├── signup/page.tsx           /signup
+│       ├── forgot-password/page.tsx  /forgot-password
+│       ├── reset-password/page.tsx   /reset-password?token=...
+│       └── verify-email/page.tsx     /verify-email
 ├── components/               Shared UI, used by many features
 │   ├── ui/                   Button, FormField, Alert
 │   └── layout/               SiteHeader, Logo
 ├── features/                 One folder per feature (auth, groups, expenses, ...)
 │   └── auth/
-│       ├── components/       LoginForm, SignupForm
+│       ├── components/       AuthHeader, LoginForm, SignupForm, ForgotPasswordForm, ResetPasswordForm, VerifyEmailPanel
 │       ├── lib/              validation, useAuthForm hook
 │       └── types.ts
 └── lib/                      App-wide helpers: config (env), cn (class names)
@@ -51,4 +54,6 @@ Rules of thumb:
 
 ## Status
 
-Login and signup are frontend only: the forms validate input, but there is no auth API yet, so a valid form shows a "not connected" notice.
+All auth pages are frontend only: the forms validate input, but there is no auth API yet. A valid form shows a "not connected" notice, except signup, which goes to /verify-email.
+
+Every page must work on phones (from 360px wide), tablets and desktop: design mobile-first and add `sm:`/`md:` classes for bigger screens.

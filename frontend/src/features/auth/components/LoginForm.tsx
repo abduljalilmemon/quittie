@@ -38,6 +38,11 @@ export function LoginForm() {
         placeholder="Your password"
         {...field("password")}
       />
+      <div className="-mt-1 flex justify-end">
+        <Link href="/forgot-password" className="text-sm font-medium text-brand hover:underline">
+          Forgot password?
+        </Link>
+      </div>
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Logging in…" : "Log in"}
       </Button>

@@ -1,7 +1,13 @@
 // Client-side checks for the login and signup forms.
 // These only give fast feedback: the backend must check everything again.
 
-import type { FieldErrors, LoginValues, SignupValues } from "../types";
+import type {
+  FieldErrors,
+  ForgotPasswordValues,
+  LoginValues,
+  ResetPasswordValues,
+  SignupValues,
+} from "../types";
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -28,6 +34,19 @@ export function validateSignup(values: SignupValues): FieldErrors<SignupValues> 
   if (!values.name.trim()) errors.name = "Enter your name.";
   const email = validateEmail(values.email);
   if (email) errors.email = email;
+  return { ...errors, ...validateNewPassword(values) };
+}
+
+export function validateForgotPassword(
+  values: ForgotPasswordValues,
+): FieldErrors<ForgotPasswordValues> {
+  const email = validateEmail(values.email);
+  return email ? { email } : {};
+}
+
+// Shared by signup and reset password.
+export function validateNewPassword(values: ResetPasswordValues): FieldErrors<ResetPasswordValues> {
+  const errors: FieldErrors<ResetPasswordValues> = {};
   if (values.password.length < MIN_PASSWORD_LENGTH) {
     errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
   }

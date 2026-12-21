@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AuthHeader } from "@/features/auth/components/AuthHeader";
 import { SignupForm } from "@/features/auth/components/SignupForm";
 
 export const metadata: Metadata = {
@@ -9,8 +10,7 @@ export const metadata: Metadata = {
 export default function SignupPage() {
   return (
     <>
-      <h1 className="text-2xl font-bold">Create your account</h1>
-      <p className="mt-1 text-muted">Split bills with friends and stay quitt.</p>
+      <AuthHeader title="Create your account" subtitle="Split bills with friends and stay quitt." />
       <SignupForm />
     </>
   );

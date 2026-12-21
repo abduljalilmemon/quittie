@@ -4,6 +4,10 @@
 
 An expense-splitting app for groups: add shared expenses, see who owes whom, and pay back with a bank QR code (GiroCode) or PayPal.me. A student project at BTU Cottbus.
 
+## Features (so far)
+
+- GiroCode / PayPal.me payment links (logic only, no UI yet)
+
 ## Repo layout
 
 | Folder | What | Owner |
@@ -32,8 +36,6 @@ npx expo start --web           # web: http://localhost:8081
 ```
 
 **Phone:** run `npx expo start` and scan the QR code with **Expo Go** (same Wi-Fi). In `.env.local`, set `EXPO_PUBLIC_API_URL` to your computer's network address (e.g. `http://192.168.1.20:8000`), not `localhost`.
-
-> **Known issue:** on the web, the app shows "Backend: error" until [PR #4](https://github.com/abduljalilmemon/quittie/pull/4) (CORS) is merged. Phones are not affected.
 
 More detail: [app/README.md](app/README.md), [backend/README.md](backend/README.md).
 

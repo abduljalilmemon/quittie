@@ -17,25 +17,28 @@ Last updated: 21 Dec 2026
 | 20 Dec 2026 | [#3](https://github.com/abduljalilmemon/quittie/pull/3) | App skeleton: Expo SDK 58, expo-router, placeholder screen with backend status |
 | 20 Dec 2026 | [#4](https://github.com/abduljalilmemon/quittie/pull/4) | Backend CORS, so the web app can reach the API |
 | 20 Dec 2026 | [#5](https://github.com/abduljalilmemon/quittie/pull/5) | Root README and this progress log |
+| 21 Dec 2026 | [#6](https://github.com/abduljalilmemon/quittie/pull/6) | GiroCode (EPC QR) payload and PayPal.me link, logic only |
+| 21 Dec 2026 | [#36](https://github.com/abduljalilmemon/quittie/pull/36) | Next.js web frontend in `frontend/` (Shaheryar): auth pages, dashboard with demo data |
 
-#1 to #5 were merged without a review (no area owners, no teammates on the repo). Area owners should look through them once decided.
+#1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI, so this won't happen again.
 
 ## In review
 
 | PR | What |
 | --- | --- |
-| [#6](https://github.com/abduljalilmemon/quittie/pull/6) | GiroCode (EPC QR) payload and PayPal.me link, logic only |
+| [#37](https://github.com/abduljalilmemon/quittie/pull/37) | PR review skill for Claude Code, deployment comparison and recommendation |
 
 ## Next up
 
-- [ ] Decide area owners
-- [ ] Invite teammates to the repo
-- [ ] Turn on branch protection on `main` ([checklist](github-settings-checklist.md))
-- [ ] Create labels, milestones and issues (`python scripts/create_github_plan.py`)
-- [ ] Claude Code project skills (`quittie-context`, `quittie-pr-review`)
-- [ ] `docs/deployment.md`: compare Render, Railway, Fly.io; pick one
+- [x] Branch protection on `main`: PR, 1 approval, green CI, squash only (21 Dec)
+- [x] Labels, milestones and issues created from the plan (21 Dec)
+- [ ] CI job for `frontend/` (lint, types, build)
+- [ ] Decide the remaining area owners (`frontend/`: Shaheryar)
+- [ ] Project board (To do, In progress, Done) with all issues
+- [ ] Staging deploy, following [deployment.md](deployment.md)
 
 ## Blockers / decisions
 
-- **Area owners not decided.** Blocks reviews, invites and branch protection being useful.
+- **Area owners not fully decided.** `frontend/` belongs to Shaheryar; the app and backend owners are still open.
+- **Two frontends: `app/` (Expo) and `frontend/` (Next.js).** Which one is the beta? **Cost of keeping both: every screen (login, groups, expenses, settle-up with QR) is built, tested and fixed twice, by a team of three, with 6 weeks to the beta.** Next.js is web-only, so phone apps later would still need Expo (or a rewrite). Decide at kickoff, then archive the other one.
 - **iPhone: web beta or the Apple developer account (€99/year)?** The plan says web beta first and the Apple account only once people keep using it. Decide at kickoff.

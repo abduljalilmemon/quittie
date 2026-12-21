@@ -9,4 +9,5 @@ Shared decisions and write-ups. Each area owner writes the docs for their area.
 | [money-rules.md](money-rules.md) | How we store and split money |
 | [girocode.md](girocode.md) | GiroCode (EPC QR) and PayPal.me formats, IBAN privacy |
 | [github-settings-checklist.md](github-settings-checklist.md) | Branch protection and project board setup |
+| [deployment.md](deployment.md) | Where we host the backend, database and web app, and why |
 | `api.md` | API contract (to be written by `area:backend`) |

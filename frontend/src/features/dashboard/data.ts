@@ -4,7 +4,7 @@
 import type { DashboardData } from "./types";
 
 const demo: DashboardData = {
-  userName: "Usama",
+  userName: "Shaheryar",
   groups: [
     { id: "g1", name: "Flat 4B", emoji: "🏠", memberCount: 4, yourBalanceCents: 4250 },
     { id: "g2", name: "Berlin trip", emoji: "✈️", memberCount: 5, yourBalanceCents: -1820 },

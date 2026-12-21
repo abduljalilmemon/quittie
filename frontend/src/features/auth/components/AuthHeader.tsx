@@ -13,7 +13,7 @@ export function AuthHeader({
   return (
     <div className={icon ? "text-center" : undefined}>
       {icon ? (
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-light text-2xl text-brand">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-white/20 text-2xl text-white">
           {icon}
         </div>
       ) : null}

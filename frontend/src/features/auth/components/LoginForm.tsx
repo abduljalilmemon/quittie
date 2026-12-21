@@ -39,7 +39,7 @@ export function LoginForm() {
         {...field("password")}
       />
       <div className="-mt-1 flex justify-end">
-        <Link href="/forgot-password" className="text-sm font-medium text-brand hover:underline">
+        <Link href="/forgot-password" className="text-sm font-medium text-accent hover:underline">
           Forgot password?
         </Link>
       </div>
@@ -49,7 +49,7 @@ export function LoginForm() {
       {notice ? <Alert>{notice}</Alert> : null}
       <p className="pt-2 text-center text-sm text-muted">
         No account yet?{" "}
-        <Link href="/signup" className="font-semibold text-brand hover:underline">
+        <Link href="/signup" className="font-semibold text-accent hover:underline">
           Sign up
         </Link>
       </p>

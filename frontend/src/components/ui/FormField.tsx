@@ -25,10 +25,10 @@ export function FormField({ label, error, hint, className, id, ...inputProps }: 
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? messageId : undefined}
         className={cn(
-          "block w-full rounded-lg border px-3.5 py-2.5 text-base outline-none transition-colors placeholder:text-muted/70 focus:ring-2",
+          "block w-full rounded-xl border bg-white/10 px-3.5 py-2.5 text-base text-ink outline-none transition-colors placeholder:text-white/55 focus:bg-white/15 focus:ring-2",
           error
-            ? "border-danger focus:ring-danger/20"
-            : "border-line focus:border-brand focus:ring-brand/20",
+            ? "border-danger focus:ring-danger/30"
+            : "border-line focus:border-white/70 focus:ring-white/25",
           className,
         )}
         {...inputProps}

@@ -26,7 +26,7 @@ export function VerifyEmailPanel() {
 
   return (
     <div className="mt-6 space-y-4">
-      <ol className="space-y-2 rounded-lg bg-gray-50 p-4 text-sm text-muted">
+      <ol className="space-y-2 rounded-xl border border-line bg-white/10 p-4 text-sm text-muted">
         <li>1. Open the email from Quittie.</li>
         <li>2. Click the link to verify your address.</li>
         <li>3. Come back and log in.</li>

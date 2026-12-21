@@ -5,8 +5,8 @@ import { cn } from "@/lib/cn";
 type Tone = "info" | "error";
 
 const tones: Record<Tone, string> = {
-  info: "border-amber-200 bg-amber-50 text-amber-900",
-  error: "border-red-200 bg-red-50 text-danger",
+  info: "border-white/30 bg-white/15 text-ink",
+  error: "border-red-300/50 bg-red-500/20 text-red-50",
 };
 
 export function Alert({ tone = "info", children }: { tone?: Tone; children: ReactNode }) {

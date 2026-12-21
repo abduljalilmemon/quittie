@@ -42,7 +42,7 @@ export function ForgotPasswordForm() {
       ) : null}
       <p className="pt-2 text-center text-sm text-muted">
         Remembered it?{" "}
-        <Link href="/login" className="font-semibold text-brand hover:underline">
+        <Link href="/login" className="font-semibold text-accent hover:underline">
           Back to log in
         </Link>
       </p>

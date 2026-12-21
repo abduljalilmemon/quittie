@@ -1,19 +1,59 @@
 @import "tailwindcss";
 
-/* Brand colors and fonts. Use them as Tailwind classes: bg-brand, text-muted, ... */
+/*
+ * Theme: ocean blue + white.
+ * The page sits on an ocean-blue gradient; cards, inputs and the header are "glass"
+ * (see the `glass` utility below). Use the colors as Tailwind classes:
+ * text-ink, text-muted, text-accent, border-line, text-brand, ...
+ */
 @theme inline {
-  --color-brand: #1f7a5c;
-  --color-brand-dark: #17604a;
-  --color-brand-light: #e8f4ef;
-  --color-ink: #1a1a1a;
-  --color-muted: #6b6b6b;
-  --color-line: #e2e2e2;
-  --color-danger: #c62828;
+  --color-ocean-950: #031b4e;
+  --color-ocean-800: #0a3f7d;
+  --color-ocean-600: #0b5fa5;
+  --color-ocean-400: #1fb5d9;
+  --color-brand: #0a4a8c; /* deep ocean: text on white buttons */
+  --color-accent: #a5e8ff; /* links and highlights on glass */
+  --color-ink: #ffffff; /* main text */
+  --color-muted: #cfe6f7; /* secondary text */
+  --color-line: rgb(255 255 255 / 0.28); /* glass borders */
+  --color-danger: #ffc4c4; /* errors, readable on blue */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+/* Frosted glass panel: use on cards, the header and secondary buttons. */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 10px 40px rgb(2 20 60 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+html {
+  min-height: 100%;
+  color-scheme: dark;
+}
+
 body {
-  background: #ffffff;
   color: var(--color-ink);
+  background-color: #062a5e;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgb(94 200 240 / 0.45), transparent 42%),
+    radial-gradient(circle at 88% 85%, rgb(0 190 220 / 0.4), transparent 45%),
+    radial-gradient(circle at 70% 10%, rgb(56 120 230 / 0.35), transparent 40%),
+    linear-gradient(160deg, #031b4e 0%, #0a4a8c 45%, #0e7cc1 75%, #1fb5d9 100%);
+  background-attachment: fixed;
+}
+
+/* Keep autofilled inputs glassy instead of the browser's yellow/blue. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px rgb(20 80 140 / 0.9) inset;
+  caret-color: #ffffff;
+  transition: background-color 9999s ease-in-out 0s;
 }

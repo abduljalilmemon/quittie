@@ -51,7 +51,7 @@ export function SignupForm() {
       </Button>
       <p className="pt-2 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-brand hover:underline">
+        <Link href="/login" className="font-semibold text-accent hover:underline">
           Log in
         </Link>
       </p>

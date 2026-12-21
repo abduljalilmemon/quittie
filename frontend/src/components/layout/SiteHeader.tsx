@@ -6,7 +6,7 @@ import { Logo } from "./Logo";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-line">
+    <header className="sticky top-0 z-10 border-b border-line bg-white/10 backdrop-blur-lg">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
         <Link href="/" aria-label="Quittie home">
           <Logo />

@@ -1,9 +1,12 @@
-"""GiroCode (EPC QR, EPC069-12) payloads. See docs/girocode.md and docs/money-rules.md.
+"""GiroCode (EPC QR, EPC069-12) payloads and PayPal.me links.
+
+See docs/girocode.md and docs/money-rules.md.
 
 This module never logs anything, and its error messages never contain the IBAN.
 """
 
 import re
+from urllib.parse import quote
 
 MAX_AMOUNT_CENTS = 99_999_999_999  # EUR 999,999,999.99, the EPC maximum
 MAX_NAME_CHARS = 70
@@ -12,6 +15,7 @@ MAX_PAYLOAD_BYTES = 331
 
 _IBAN_FORMAT = re.compile(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}")
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]+")
+_PAYPAL_USERNAME = re.compile(r"[A-Za-z0-9]{1,64}")
 
 
 class GiroCodeError(ValueError):
@@ -78,3 +82,13 @@ def build_epc_payload(name: str, iban: str, amount_cents: int, reference: str = 
             reference = reference[:-1].rstrip()
         else:
             name = name[:-1].rstrip()
+
+
+def paypal_me_link(username: str, amount_cents: int) -> str:
+    """https://paypal.me/<username>/12.34EUR. Integer maths only, never floats.
+
+    The username must be letters and digits only, so it can't change the URL.
+    """
+    if not _PAYPAL_USERNAME.fullmatch(username):
+        raise GiroCodeError("PayPal.me name must be 1 to 64 letters or digits")
+    return f"https://paypal.me/{quote(username, safe='')}/{format_amount(amount_cents)}EUR"

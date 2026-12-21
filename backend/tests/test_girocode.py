@@ -1,6 +1,6 @@
 import pytest
 
-from app.payments.girocode import GiroCodeError, build_epc_payload
+from app.payments.girocode import GiroCodeError, build_epc_payload, paypal_me_link
 
 # Standard documentation example IBAN, not a real account.
 IBAN = "DE89370400440532013000"
@@ -96,3 +96,26 @@ def test_payload_never_exceeds_331_bytes():
     payload = build_epc_payload("Ä" * 70, IBAN, 99_999_999_999, "ü" * 140)
     assert len(payload.encode("utf-8")) <= 331
     assert payload.split("\n")[5] == "Ä" * 70  # the text is shortened first, not the name
+
+
+def test_paypal_me_link():
+    assert paypal_me_link("maxmustermann", 1234) == "https://paypal.me/maxmustermann/12.34EUR"
+
+
+@pytest.mark.parametrize(("cents", "amount"), [(1, "0.01"), (10, "0.10"), (100, "1.00")])
+def test_paypal_me_link_cents_formatting(cents, amount):
+    assert paypal_me_link("max", cents) == f"https://paypal.me/max/{amount}EUR"
+
+
+@pytest.mark.parametrize("cents", [0, -1, 12.34])
+def test_paypal_me_link_rejects_bad_amounts(cents):
+    with pytest.raises(GiroCodeError, match="amount"):
+        paypal_me_link("max", cents)
+
+
+@pytest.mark.parametrize(
+    "username", ["", "max mustermann", "max/../evil", "max?x=1", "max.m", "m" * 65]
+)
+def test_paypal_me_link_rejects_bad_usernames(username):
+    with pytest.raises(GiroCodeError, match="PayPal"):
+        paypal_me_link(username, 100)

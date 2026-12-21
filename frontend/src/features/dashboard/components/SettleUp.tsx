@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -13,7 +14,14 @@ export function SettleUp({ settlements }: { settlements: Settlement[] }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
-    <Card title="Settle up">
+    <Card
+      title="Settle up"
+      action={
+        <Link href="/settle-up" className="text-xs font-semibold text-accent hover:underline">
+          Open
+        </Link>
+      }
+    >
       <ul className="space-y-2">
         {settlements.map((s) => {
           const youOwe = s.direction === "you-owe";

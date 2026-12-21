@@ -25,9 +25,9 @@ export function DashboardHeader({ userName }: { userName: string }) {
             + Add expense
           </Button>
           <Link
-            href="/login"
-            aria-label="Log out"
-            title="Log out"
+            href="/profile"
+            aria-label="Profile"
+            title="Profile"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-cyan-300/40 bg-gradient-to-br from-cyan-400/30 to-blue-600/30 font-semibold shadow-[0_0_18px_rgb(34_211_238/0.35)]"
           >
             {userName[0]}

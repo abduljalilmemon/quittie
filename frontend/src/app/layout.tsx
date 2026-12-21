@@ -1,9 +1,18 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Orbitron, Sora } from "next/font/google";
+
+import { Backdrop } from "@/components/layout/Backdrop";
+
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Sora: clean, geometric body text. Orbitron: futuristic display font (logo, big numbers).
+const sora = Sora({
+  variable: "--font-sora",
+  subsets: ["latin"],
+});
+
+const orbitron = Orbitron({
+  variable: "--font-orbitron",
   subsets: ["latin"],
 });
 
@@ -20,13 +29,20 @@ export const metadata: Metadata = {
   description: "Split the bill. Stay quitt.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#020b24",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${sora.variable} ${orbitron.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        <Backdrop />
+        {children}
+      </body>
     </html>
   );
 }

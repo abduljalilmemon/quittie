@@ -13,7 +13,7 @@ export default function ResetPasswordPage() {
     <>
       <AuthHeader title="Set a new password" subtitle="Choose a password you don't use elsewhere." />
       {/* The form reads ?token= from the URL, so it renders in the browser. */}
-      <Suspense fallback={<div className="mt-6 h-48 animate-pulse rounded-lg bg-white/10" />}>
+      <Suspense fallback={<div className="mt-6 h-48 animate-pulse rounded-xl bg-white/5" />}>
         <ResetPasswordForm />
       </Suspense>
     </>

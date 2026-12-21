@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Link href="/" className="mb-6 flex justify-center sm:mb-8">
           <Logo />
         </Link>
-        <div className="glass rounded-3xl p-6 sm:p-8">
+        <div className="glass glow-edge rounded-3xl p-6 sm:p-8">
           {children}
         </div>
       </div>

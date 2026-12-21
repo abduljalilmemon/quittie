@@ -13,9 +13,10 @@ export default function NotFound() {
     <>
       <SiteHeader />
       <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="glass flex w-full max-w-lg flex-col items-center rounded-3xl px-6 py-10 text-center sm:px-10">
-        <p className="bg-gradient-to-b from-white to-accent bg-clip-text text-7xl font-bold text-transparent sm:text-8xl">404</p>
-        <h1 className="mt-4 text-2xl font-semibold">Page not found</h1>
+        <div className="glass glow-edge flex w-full max-w-lg flex-col items-center rounded-3xl px-6 py-10 text-center sm:px-10">
+        <p className="text-gradient font-display text-7xl font-black drop-shadow-[0_0_30px_rgb(34_211_238/0.55)] sm:text-8xl">404</p>
+        <p className="mt-3 font-display text-xs tracking-[0.35em] text-accent uppercase">Signal lost</p>
+        <h1 className="mt-2 text-2xl font-semibold">Page not found</h1>
         <p className="mt-2 text-muted">
           This page doesn&apos;t exist or was moved. Nothing owed here.
         </p>

@@ -6,7 +6,7 @@ An expense-splitting app for groups: add shared expenses, see who owes whom, and
 
 ## Features (so far)
 
-- GiroCode / PayPal.me payment links (logic only, no UI yet)
+- GiroCode QR codes (SVG/PNG) and PayPal.me links (backend only, no UI yet)
 
 ## Repo layout
 

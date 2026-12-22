@@ -8,19 +8,17 @@ Quittie is an expense-splitting app ("Split the bill. Stay quitt."), a student p
 
 | Area | Label | Folder |
 | --- | --- | --- |
-| App / frontend | `area:app` | `app/` |
+| Web frontend (Next.js). Owner: Shaheryar, GitHub `ShaheryarScriptsX`. **Only he edits it** | `area:frontend` | `frontend/` |
 | Backend + money logic | `area:backend` | `backend/` |
 | Payments, platform + AI (CI, deployment, GiroCode, PayPal.me, receipt scanning) | `area:platform` | `.github/`, `docs/`, `scripts/`, payment and AI modules |
-| Next.js web frontend (owner: Shaheryar, GitHub `ShaheryarScriptsX`) | `area:app` | `frontend/` |
 
-**The user of these sessions owns `area:platform`.** Don't write app or backend feature code: it belongs to teammates. You can explain, review, or give hints about it. Platform code that has to live in `backend/` (for example the GiroCode generator) is fine, but keep it small and in its own module.
+**The user of these sessions owns `area:platform`.** Don't write frontend or backend feature code: it belongs to teammates. You can explain, review, or give hints about it. Platform code that has to live in `backend/` (for example the GiroCode generator) is fine, but keep it small and in its own module.
 
 ## Stack
 
-- `app/`: React Native with **Expo** and TypeScript. Must also run on the **web** (Expo web). The beta (31 Jan 2027) is web-first, because iPhone users use Safari. Avoid phone-only libraries without a web fallback.
 - `backend/`: **FastAPI** (Python) with **PostgreSQL**.
-- `frontend/`: **Next.js** web app (added in #36). Whether it or the Expo `app/` is the beta frontend is **not decided yet**; see docs/PROGRESS.md. Don't edit `frontend/`: it's Shaheryar's.
-- CI: **GitHub Actions** (`.github/workflows/ci.yml`). The jobs `backend` and `app` always run, and skip their steps until there is code (`*.py` in `backend/`, or `app/package.json`). Keep those job names stable: they are the required checks in branch protection.
+- `frontend/`: **Next.js** (TypeScript) web app. **Team decision, 21 Dec 2026: this is the web beta** (31 Jan 2027). It must work in phone browsers (Safari on iPhone, Chrome on Android). **Never edit files in `frontend/`**: only Shaheryar does; review or give hints instead. A mobile app comes later, as a separate project.
+- CI: **GitHub Actions** (`.github/workflows/ci.yml`). The jobs `backend` and `frontend` always run, and skip their steps until there is code (`*.py` in `backend/`, or `frontend/package.json`). Keep those job names stable: they are the required checks in branch protection.
 
 ## Rules
 

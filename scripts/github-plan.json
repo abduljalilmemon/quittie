@@ -38,7 +38,7 @@
   ],
   "labels": [
     {
-      "name": "area:app",
+      "name": "area:frontend",
       "color": "1d76db"
     },
     {
@@ -68,12 +68,12 @@
       "body": "**Done when:** An agenda covering every item under \"Decide at kickoff\" in docs/PLAN.md is shared with the team.\n\nSee docs/PLAN.md."
     },
     {
-      "title": "Expo app runs on web and phone, with navigation and login screen",
+      "title": "Next.js web app: navigation and login screen",
       "milestone": "Week 1: Setup",
       "labels": [
-        "area:app"
+        "area:frontend"
       ],
-      "body": "**Done when:** `app/` runs with `npx expo start` in the browser and on a phone. Navigation is set up. Login screen exists (can be wired to auth later). Avoid phone-only libraries so the web build keeps working.\n\nSee docs/PLAN.md."
+      "body": "**Done when:** `frontend/` runs with `npm run dev` and works in phone browsers (Safari on iPhone, Chrome on Android). Navigation is set up. Login screen exists (can be wired to auth later).\n\nSee docs/PLAN.md."
     },
     {
       "title": "FastAPI skeleton with Postgres and first migration",
@@ -113,15 +113,15 @@
       "labels": [
         "area:platform"
       ],
-      "body": "**Done when:** CI runs lint and tests for both `app/` and `backend/` on every pull request.\n\nSee docs/PLAN.md."
+      "body": "**Done when:** CI runs lint and tests for both `frontend/` and `backend/` on every pull request.\n\nSee docs/PLAN.md."
     },
     {
       "title": "Create group, invite link, group list",
       "milestone": "Week 2: Groups",
       "labels": [
-        "area:app"
+        "area:frontend"
       ],
-      "body": "**Done when:** A user can create a group, copy an invite link, and see their groups. Opening the link in a browser joins the group.\n\nSee docs/PLAN.md."
+      "body": "**Done when:** In `frontend/`, a user can create a group, copy an invite link, and see their groups. Opening the link in a browser joins the group. Works in a phone browser.\n\nSee docs/PLAN.md."
     },
     {
       "title": "Users, groups and invites API with tests",
@@ -159,9 +159,9 @@
       "title": "Add expense screen and expense list",
       "milestone": "Week 3: Expenses",
       "labels": [
-        "area:app"
+        "area:frontend"
       ],
-      "body": "**Done when:** A user can add an expense (amount, who paid, equal or exact split) and see the group's expense list.\n\nSee docs/PLAN.md."
+      "body": "**Done when:** In `frontend/`, a user can add an expense (amount, who paid, equal or exact split) and see the group's expense list. Works in a phone browser.\n\nSee docs/PLAN.md."
     },
     {
       "title": "Expenses API, equal and exact splits, balances",
@@ -199,9 +199,9 @@
       "title": "Balances and settle-up screens with QR",
       "milestone": "Week 4: Settle up + beta",
       "labels": [
-        "area:app"
+        "area:frontend"
       ],
-      "body": "**Done when:** Balances screen shows who owes whom. Settle-up screen shows the GiroCode QR and PayPal.me link and can mark a debt as paid.\n\nSee docs/PLAN.md."
+      "body": "**Done when:** In `frontend/`, the balances screen shows who owes whom. The settle-up screen shows the GiroCode QR in the browser and the PayPal.me link, and can mark a debt as paid. Works in a phone browser.\n\nSee docs/PLAN.md."
     },
     {
       "title": "Debt simplification with tests",
@@ -247,9 +247,9 @@
       "title": "Empty and loading states, polish",
       "milestone": "Week 6: Freeze",
       "labels": [
-        "area:app"
+        "area:frontend"
       ],
-      "body": "**Done when:** Every screen has an empty state and a loading state. Top beta complaints fixed.\n\nSee docs/PLAN.md."
+      "body": "**Done when:** In `frontend/`, every screen has an empty state and a loading state. Top beta complaints fixed.\n\nSee docs/PLAN.md."
     },
     {
       "title": "API hardening",

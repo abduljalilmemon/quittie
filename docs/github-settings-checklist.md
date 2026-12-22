@@ -6,7 +6,7 @@ Owner: `area:platform`. Do this once, after the repo foundation PR is merged (so
 
 - [ ] **Check the repo plan.** Branch protection on a **private** repo needs GitHub Pro, Team, or the free education plan ([GitHub Education](https://education.github.com/), which BTU students can get). On a **public** repo it is free. Without it, the rules below are only a promise.
 - [ ] Both teammates are added as collaborators with **Write** access (Settings → Collaborators).
-- [ ] CI has run at least once on a PR, so the checks `backend` and `app` show up in the list.
+- [ ] CI has run at least once on a PR, so the checks `backend` and `frontend` show up in the list.
 
 ## Branch protection on `main`
 
@@ -17,7 +17,7 @@ Settings → Branches → Add branch ruleset (or "Add classic branch protection 
   - [ ] Dismiss stale approvals when new commits are pushed
   - [ ] Require approval of the most recent push (so you can't approve and then push something else)
 - [ ] **Require status checks to pass**
-  - [ ] Required checks: **`backend`** and **`app`** (the two jobs in `.github/workflows/ci.yml`)
+  - [ ] Required checks: **`backend`** and **`frontend`** (the two jobs in `.github/workflows/ci.yml`)
   - [ ] Require branches to be up to date before merging
 - [ ] **Block force pushes**
 - [ ] **Restrict deletions**
@@ -47,7 +47,7 @@ Create a project (Projects → New project → **Board**), named "Quittie", link
 - [ ] Columns (the Status field): **To do**, **In progress**, **Done**
 - [ ] Add all issues. Turn on the workflow "Item added to project → set Status to To do".
 - [ ] Turn on built-in workflows: "Item closed → Done" and "Pull request merged → Done"
-- [ ] Group or filter by label (`area:app`, `area:backend`, `area:platform`) so each person sees their own work
+- [ ] Group or filter by label (`area:frontend`, `area:backend`, `area:platform`) so each person sees their own work
 - [ ] Show the **Milestone** field, so each week is visible
 
 ## Later (week 2, with the staging deploy)

@@ -9,9 +9,9 @@ PREFLIGHT = {"Access-Control-Request-Method": "GET"}
 
 
 def test_allowed_origin_gets_cors_header():
-    response = client.options("/health", headers={"Origin": "http://localhost:8081", **PREFLIGHT})
+    response = client.options("/health", headers={"Origin": "http://localhost:3000", **PREFLIGHT})
     assert response.status_code == 200
-    assert response.headers["access-control-allow-origin"] == "http://localhost:8081"
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
 
 
 def test_other_origin_is_not_allowed():

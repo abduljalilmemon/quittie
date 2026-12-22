@@ -6,13 +6,13 @@ Closes #
 
 ## Area
 
-- [ ] `area:app`
+- [ ] `area:frontend`
 - [ ] `area:backend`
 - [ ] `area:platform`
 
 ## How I tested it
 
-<!-- Commands you ran, screens you checked (web and phone for app changes). -->
+<!-- Commands you ran, screens you checked (frontend changes: desktop and a phone browser). -->
 
 ## Checklist
 

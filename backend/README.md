@@ -29,7 +29,9 @@ Tests need the database from `docker compose up -d`.
 | `app/main.py` | FastAPI app and `GET /health` |
 | `app/settings.py` | Settings from env vars (pydantic-settings) |
 | `app/db.py` | SQLAlchemy engine, session, `Base` for models |
+| `app/payments/` | GiroCode payload and QR image, PayPal.me link (`area:platform`) |
 | `migrations/` | Alembic migrations (none yet). New one: `uv run alembic revision --autogenerate -m "..."` |
+| `scripts/make_girocode.py` | Makes a GiroCode PNG to scan with a banking app: `uv run python -m scripts.make_girocode`. Output in `girocodes/` (git-ignored, contains an IBAN: delete after use) |
 | `tests/` | pytest |
 
 ## Rules

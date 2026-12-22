@@ -68,6 +68,27 @@ Quittie: WG Einkauf
 - Payload ≤ 331 bytes.
 - Scan the result with at least 2 real German banking apps.
 
+### The QR image
+
+Code: `backend/app/payments/girocode_qr.py` (`epc_qr_png`, `epc_qr_svg`), built with [segno](https://pypi.org/project/segno/) (BSD, no dependencies).
+
+- **Byte mode, UTF-8.** We pass bytes to segno, so it can't pick ISO-8859-1 for names with umlauts.
+- **Level M, never higher.** segno raises the level by default when the data has room (for example a Norwegian IBAN with a short name gives Q). We switch that off.
+- **At most version 13.** 13-M holds exactly 331 bytes, so the longest payload just fits.
+- **PNG for screens:** 10 pixels per module and the standard white border of 4 modules. Without the border many scanners fail.
+
+### Try it with your banking app
+
+From `backend/`:
+
+```sh
+uv run python -m scripts.make_girocode
+```
+
+The script asks for name, IBAN, amount and reference (prompts, so the IBAN isn't in your shell history) and saves a PNG in `backend/girocodes/`, which git ignores. It prints only the file path. The IBAN does show on screen while you type, so don't run it while sharing your screen. **The PNG contains the IBAN: delete it after the scan.**
+
+Type the **account holder's exact name**. Since October 2025, banks in the euro area check the name against the IBAN (Verification of Payee) and warn if it doesn't match.
+
 ## 2. PayPal.me link
 
 If the person to be paid has a PayPal.me name, we can link to:

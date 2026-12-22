@@ -1,6 +1,6 @@
 # Contributing to Quittie
 
-We are three people, each owning one area (`area:app`, `area:backend`, `area:platform`). See [docs/PLAN.md](docs/PLAN.md). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
+We are three people, each owning one area (`area:frontend`, `area:backend`, `area:platform`). See [docs/PLAN.md](docs/PLAN.md). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
 
 ## Workflow
 
@@ -47,11 +47,11 @@ docs/api-contract
 | `chore` | Tooling, dependencies, repo setup |
 | `ci` | GitHub Actions changes |
 
-Scopes are usually the area: `app`, `backend`, `platform`. Examples:
+Scopes are usually the area: `frontend`, `backend`, `platform`. Examples:
 
 ```
 feat(backend): add equal split with leftover cents
-fix(app): show amounts with two decimals on web
+fix(frontend): show amounts with two decimals
 ci: run pytest only when backend has code
 ```
 
@@ -60,6 +60,7 @@ Since we squash merge, the **PR title** becomes the commit on `main`, so write t
 ## Rules that are not up for debate
 
 - **Money is integer cents. Never floats.** Read [docs/money-rules.md](docs/money-rules.md).
-- **The app must keep working on the web** (Expo web). The beta is web-first.
+- **The web app must work in phone browsers** (Safari on iPhone, Chrome on Android). The beta is web-first, built with Next.js in `frontend/`.
+- **Only Shaheryar edits `frontend/`.** Everyone else reviews and suggests (team decision, 21 Dec 2026).
 - **No secrets in the repo.** Use `.env` (ignored) and keep an `.env.example` with dummy values.
 - **No personal data** (names, emails, IBANs) in logs, error reports or test fixtures.

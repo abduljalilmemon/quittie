@@ -22,13 +22,13 @@ gh pr checks <number>
 2. **No floats for money.** Flag `float(`, `Decimal` results stored as float, `parseFloat`, `* 100` / `/ 100` on stored values, `round(` on amounts, `REAL`/`NUMERIC` columns for money.
 3. **Leftover-cent rule.** Uneven splits: `base, rest = divmod(total, n)`; the first `rest` members **sorted by member id** get 1 extra cent. Shares must add up to exactly the total. Group balances must still sum to 0. Look for a test with an uneven split (e.g. 1000 cents / 3).
 4. **Size.** Under about 300 changed lines, one feature. Lock files, generated files and template assets don't count. If it's bigger, suggest how to split it.
-5. **Tests.** New behaviour has tests; bug fixes have a test that fails without the fix. CI (`backend`, `app`) is green.
+5. **Tests.** New behaviour has tests; bug fixes have a test that fails without the fix. CI (`backend`, `frontend`) is green.
 6. **Works on web.** The beta is web-first (iPhone users use Safari).
-   - `app/` (Expo): no phone-only library without a web fallback; `npx expo export --platform web` still builds.
-   - `frontend/` (Next.js, owner Shaheryar): `npm run build` still works.
+   - `frontend/` (Next.js): `npm run build` still works, and screens work in a phone browser (Safari on iPhone).
+   - Only Shaheryar changes files in `frontend/`. A PR from anyone else that touches it is **blocked**.
 7. **No secrets or personal data.** No keys, tokens or real `.env` files committed. No IBANs, PayPal names, emails or names in logs, Sentry events, error messages or test fixtures. Tests use the example IBAN `DE89370400440532013000`.
 8. **PR template filled.** "What and why", "How I tested it" and the checklist are filled in, not left as the empty template. An issue is linked (`Closes #…`) if there is one.
-9. **Area label set.** Exactly the area(s) the change touches: `area:app`, `area:backend`, `area:platform`.
+9. **Area label set.** Exactly the area(s) the change touches: `area:frontend`, `area:backend`, `area:platform`.
 10. **Stays in the author's area.** Changes to another owner's folder need that owner's review.
 
 ## How to report

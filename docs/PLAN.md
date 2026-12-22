@@ -23,7 +23,7 @@ Full reasoning: [Quittie project plan v2](https://claude.ai/artifact/AGvjLp896j4
 
 | Area | Owner | Label |
 | --- | --- | --- |
-| App / frontend | _TBD_ | `area:app` |
+| Web frontend (Next.js, `frontend/`) | Shaheryar (only he edits it) | `area:frontend` |
 | Backend + money logic | _TBD_ | `area:backend` |
 | Payments, platform + AI | Jay | `area:platform` |
 
@@ -32,7 +32,7 @@ Each owner writes their own code, tests and a short write-up in `docs/`. Help wi
 ## Decide at kickoff (before week 1 work starts)
 
 - [ ] Confirm owners for each area
-- [ ] Web version for the beta; Apple developer account ($99/year) only once people keep using it
+- [x] Web version for the beta: **Next.js in `frontend/`** (decided 21 Dec 2026; the Expo app was dropped). A mobile app comes later, separately; Apple developer account ($99/year) only then
 - [ ] Auth: Supabase Auth (suggested) or own JWT
 - [ ] Money rules: integer cents; leftover cents of an uneven split go to members in a fixed order (by member id)
 - [ ] API contract: list main endpoints in `docs/api.md`
@@ -46,27 +46,27 @@ Every task below is a GitHub issue in the matching milestone. Tick it here when 
 
 - [ ] **Platform:** repo foundation PR (license, PR template, CONTRIBUTING, CI, folder layout)
 - [ ] **Platform:** kickoff call agenda
-- [ ] **App / Backend:** optional tutorials (Expo, FastAPI)
+- [ ] **Frontend / Backend:** optional tutorials (Next.js, FastAPI)
 
 ### Week 1: Setup (4 – 10 Jan)
 
-- [ ] **App:** Expo app runs in the browser and on a phone, navigation, login screen
+- [ ] **Frontend:** Next.js app works in phone browsers, navigation, login screen
 - [ ] **Backend:** FastAPI skeleton, Postgres, first data model and migration
 - [ ] **Backend:** API contract in `docs/api.md`
 - [ ] **Platform:** branch protection on `main`, project board
 - [ ] **Platform:** money rules in `docs/money-rules.md`
-- [ ] **Platform:** CI runs lint and tests for both `app/` and `backend/`
+- [ ] **Platform:** CI runs lint and tests for both `frontend/` and `backend/`
 
 ### Week 2: Groups (11 – 17 Jan)
 
-- [ ] **App:** create group, invite link, group list
+- [ ] **Frontend:** create group, invite link, group list
 - [ ] **Backend:** users, groups, invites API + tests
 - [ ] **Platform:** staging deploy (backend + web app), Sentry error tracking
 - [ ] **Platform:** GiroCode prototype; test the web app on a real iPhone
 
 ### Week 3: Expenses (18 – 24 Jan)
 
-- [ ] **App:** add expense screen, expense list
+- [ ] **Frontend:** add expense screen, expense list
 - [ ] **Backend:** expenses API, equal and exact splits, balances
 - [ ] **Backend:** CI test: every group's balances sum to 0
 - [ ] **Platform:** GiroCode + PayPal.me generator with tests
@@ -74,7 +74,7 @@ Every task below is a GitHub issue in the matching milestone. Tick it here when 
 
 ### Week 4: Settle up + beta (25 – 31 Jan)
 
-- [ ] **App:** balances screen, settle-up screen with QR
+- [ ] **Frontend:** balances screen, settle-up screen with QR
 - [ ] **Backend:** debt simplification + tests
 - [ ] **Platform:** settle-up API, production deploy
 - [ ] **Everyone:** beta to 20 friends on 31 Jan
@@ -87,7 +87,7 @@ Every task below is a GitHub issue in the matching milestone. Tick it here when 
 
 ### Week 6: Freeze (8 – 14 Feb)
 
-- [ ] **App:** empty and loading states, polish
+- [ ] **Frontend:** empty and loading states, polish
 - [ ] **Backend:** API hardening (validation, error messages)
 - [ ] **Platform:** receipt scan prototype + accuracy test (only if the beta is stable)
 - [ ] **Everyone:** decide on the Apple developer account

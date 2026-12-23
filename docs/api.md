@@ -42,7 +42,8 @@ Endpoint-specific codes are listed with each endpoint.
 - The **frontend talks to Supabase directly** (`@supabase/supabase-js`) for sign up, log in, log out, email verification and password reset. The backend has **no** login or signup endpoints.
 - Every API call sends `Authorization: Bearer <access_token>` (Supabase session). supabase-js refreshes it.
 - The backend checks the token's signature with the Supabase project's JWT key, plus `exp` and `aud = "authenticated"`. `sub` is the user id.
-- On the first authenticated call, the backend creates the user row from the token: `id = sub`, `email`, `name = user_metadata.name`.
+- On the first authenticated call, the backend creates the user row from the token: `id = sub`, `email`, `name = user_metadata.name` (trimmed, cut to 50 chars, `"Quittie user"` if empty or missing: anyone can call Supabase directly, so don't trust it).
+- A token whose `sub` belongs to a **deleted** user gets 401. The backend never re-creates or re-fills a deleted user's row. (Access tokens stay valid for up to an hour after `DELETE /me`.)
 - Supabase project in an **EU region** (Frankfurt). Minimum password length set to **8** (the form's rule; Supabase's default is 6). Its built-in email sender is rate-limited, so set up our own SMTP before the beta.
 
 What changes for the auth forms (`frontend/src/features/auth/`, for Shaheryar to decide):
@@ -93,6 +94,7 @@ Caller: the user. Body `{ "confirm": "DELETE" }`. Returns 204.
 
 - Deletes immediately: email, name, PayPal.me name, bank account, and the Supabase auth user (backend uses the service role key).
 - Keeps balances unchanged ([money-rules.md](money-rules.md) §5): the user row stays with no personal data, shown everywhere as `{"id": "…", "name": "Deleted user", "deleted": true}`.
+- A deleted user **stays a member** of their groups, for balances, transfers and settlements. The other side can still record a settlement with them (e.g. paid in cash). Payment details for them are always `null`.
 - Allowed with open balances (GDPR erasure). The frontend warns first if any group balance isn't 0.
 
 Errors: 422 if `confirm` is missing. After this the token is invalid (401).
@@ -146,7 +148,7 @@ Errors: 404, 422. Leaving or deleting a group is not in the beta.
 
 ## Invites
 
-An invite is a link `{WEB_APP_URL}/join/{token}`. Anyone with the link can join, so it expires after **7 days** and can be used many times until then. The token is random (at least 128 bits) and stored only as a hash.
+An invite is a link `{WEB_APP_URL}/join/{token}`. Anyone with the link can join, so it expires after **7 days** and can be used many times until then. The token is random (at least 128 bits) and stored only as a hash. Request logs must hide the token in `/invites/{token}` paths.
 
 ### `POST /groups/{group_id}/invites`
 
@@ -211,7 +213,7 @@ Rules (422 with `fields`, unless noted):
 - `amount_cents` from 1 to 99,999,999,999.
 - `paid_by_id` and every participant are current members of this group. The payer doesn't have to be a participant.
 - Equal: at least 1 participant, no duplicates. Exact: no duplicates, every share ≥ 0, sum = `amount_cents` (`code: "shares_do_not_add_up"`, `fields.split`).
-- A deleted user can't be added to new expenses.
+- A deleted user can't be added to an expense. On `PUT`, deleted users who were already on it may stay.
 
 ### `GET /groups/{group_id}/expenses` and `GET /expenses`
 
@@ -285,7 +287,7 @@ Errors: 403 (caller is neither side), 422 (same user twice, not members, amount)
 
 ### `GET /groups/{group_id}/settlements` and `DELETE /groups/{group_id}/settlements/{settlement_id}`
 
-Caller: members. The list is paged, newest first, same item shape as the `POST` response. `DELETE` (204) is for a mistake and only allowed for `created_by`; others get 403.
+Caller: members. The list is paged, newest first, same item shape as the `POST` response. `DELETE` (204) is for a mistake or a wrong entry, allowed for `from_user` and `to_user` (so nobody is stuck with a fake payment someone else recorded); others get 403.
 
 ## Who sees what
 

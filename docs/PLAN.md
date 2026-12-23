@@ -116,7 +116,7 @@ If a week slips, cut from "if time allows" first. The beta date only moves if ba
 ## Rules
 
 - No pushing to `main`. Every change is a pull request with 1 approval and green CI.
-- Pull requests under about 300 lines, one feature each. Reviews rotate.
+- One feature per pull request. A bigger PR is fine if the description guides the reviewer: a reading order (which files first), what each part does, and which files need the most care. Reviews rotate.
 - Money is integer cents. Never floats.
 - Every task lives on the project board: To do, In progress, Done.
 - Weekly 30-minute check-in: what I did, what's next, where I'm stuck.

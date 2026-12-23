@@ -144,7 +144,7 @@ def test_deleted_user_gets_401_and_is_not_created_again(client, db):
 def test_two_first_requests_at_once_create_one_user(migrated, monkeypatch):
     monkeypatch.setattr(settings, "supabase_url", "https://test.supabase.co")
     sub = uuid.uuid4()
-    claims = {"sub": str(sub), "email": "sara@example.com", "user_metadata": {"name": "Sara"}}
+    claims = {"sub": str(sub), "iat": int(time.time()), "email": "sara@example.com"}
     start, results = threading.Barrier(2), []
 
     def first_request():
@@ -362,11 +362,17 @@ def test_patch_me_rejects_control_characters_in_the_name(client):
 
 
 def test_email_change_in_supabase_reaches_the_database(client):
-    sub = str(uuid.uuid4())
-    get_me(client, token(sub=sub, email="old@example.com"))
-    assert (
-        get_me(client, token(sub=sub, email="new@example.com")).json()["email"] == "new@example.com"
-    )
+    sub, now = str(uuid.uuid4()), int(time.time())
+    get_me(client, token(sub=sub, email="old@example.com", iat=now - 60))
+    new = get_me(client, token(sub=sub, email="new@example.com", iat=now))
+    assert new.json()["email"] == "new@example.com"
+
+
+def test_older_token_does_not_bring_the_old_email_back(client):
+    sub, now = str(uuid.uuid4()), int(time.time())
+    get_me(client, token(sub=sub, email="new@example.com", iat=now))
+    laptop = get_me(client, token(sub=sub, email="old@example.com", iat=now - 600))
+    assert laptop.json()["email"] == "new@example.com"
 
 
 def test_first_fetch_does_not_make_other_requests_wait():

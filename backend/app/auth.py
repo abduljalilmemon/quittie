@@ -14,6 +14,7 @@ import time
 import urllib.request
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Annotated
 
 import jwt
@@ -57,6 +58,10 @@ class JwksCache:
     A failed, empty or malformed fetch keeps the keys we have (an outage must not log
     everyone out) and is tried again after REFETCH_AFTER. Only one request fetches;
     the others keep using the cached keys, or get 503 while nothing is cached yet.
+
+    An unknown kid is 401. Supabase publishes a new key as a standby key at least
+    20 minutes before it signs tokens, and we refetch at least every 10 minutes, so
+    a valid token's key is always cached; an unknown kid is revoked or junk.
     """
 
     def __init__(self, fetch: Callable[[], dict], clock: Callable[[], float] = time.monotonic):
@@ -156,19 +161,28 @@ def _email(claims: dict) -> str | None:
 def user_for_claims(session: Session, claims: dict) -> User:
     """The token's user, created on first use. Safe when two requests race.
 
-    Supabase owns the email: a changed one in the token is copied over.
+    Supabase owns the email: a changed one is copied over, but only from a token
+    issued after the one it was last taken from, so an older token still in use
+    on another device can't bring the old email back.
     """
     user_id = uuid.UUID(claims["sub"])
+    issued = datetime.fromtimestamp(claims["iat"], UTC)
     user = session.get(User, user_id)
     if user is None:
-        values = {"id": user_id, "email": _email(claims), "name": _name(claims)}
+        values = {
+            "id": user_id,
+            "email": _email(claims),
+            "email_synced_at": issued,
+            "name": _name(claims),
+        }
         session.execute(insert(User).values(**values).on_conflict_do_nothing(index_elements=["id"]))
         session.commit()
         user = session.get(User, user_id)
     if user is None or user.deleted_at is not None:
         raise not_authenticated()
-    if (email := _email(claims)) and email != user.email:
-        user.email = email
+    newer = user.email_synced_at is None or issued > user.email_synced_at
+    if (email := _email(claims)) and email != user.email and newer:
+        user.email, user.email_synced_at = email, issued
         session.commit()
     return user
 

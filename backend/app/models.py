@@ -49,6 +49,8 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)  # Supabase user id ("sub")
     email: Mapped[str | None] = mapped_column(String(320))
+    # iat of the token the email came from: only a newer token may change it.
+    email_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     name: Mapped[str] = mapped_column(String(50))
     paypal_me: Mapped[str | None] = mapped_column(String(64))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

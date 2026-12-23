@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db import engine
 from app.models import Expense, ExpenseShare, Group, GroupMember, User
-from tests.conftest import alembic_config, is_local_database
+from tests.conftest import alembic_config
 
 MAX_CENTS = 99_999_999_999
 
@@ -52,7 +52,6 @@ def test_migrations_match_the_models(migrated):
     command.check(alembic_config())  # raises if a model change has no migration
 
 
-@pytest.mark.skipif(not is_local_database(), reason="drops all tables: local databases only")
 def test_migration_downgrades_and_upgrades_again(migrated):
     command.downgrade(alembic_config(), "base")
     assert "expenses" not in inspect(engine).get_table_names()

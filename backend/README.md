@@ -20,7 +20,7 @@ Settings come from environment variables (see `app/settings.py`). The defaults m
 uv run ruff check . && uv run ruff format --check . && uv run pytest
 ```
 
-Tests need the database from `docker compose up -d`. The migration test downgrades it to empty and upgrades it again, so local data is lost.
+Tests need Postgres from `docker compose up -d`. They use their own database, `quittie_test` (the `DATABASE_URL` name plus `_test`, created automatically), and never touch your dev data.
 
 ## Layout
 

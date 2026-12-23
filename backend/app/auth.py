@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 ALGORITHMS = {"ES256", "RS256"}
 JWKS_MAX_AGE = 600  # seconds; Supabase: don't cache the key set longer than 10 minutes
-REFETCH_AFTER = 30  # seconds; an unknown kid fetches the keys again at most this often
+REFETCH_AFTER = 30  # seconds between fetches; an unknown kid in between gets 503
 CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")  # Postgres can't store NUL
 LEEWAY = 30  # seconds of clock difference allowed for exp and iat
 
@@ -70,10 +70,13 @@ class JwksCache:
         """The key for kid, or None if unknown. Raises KeysUnavailable if we have none."""
         with self._lock:
             now = self._clock()
-            age = None if self._fetched_at is None else now - self._fetched_at
-            stale = age is None or age > JWKS_MAX_AGE
-            due = stale or (kid not in self._keys and age > REFETCH_AFTER)
-            if now < self._next_try or not due:
+            stale = self._fetched_at is None or now - self._fetched_at > JWKS_MAX_AGE
+            unknown = kid not in self._keys
+            if not (stale or unknown):
+                return self._keys[kid]
+            if now < self._next_try:  # another request is fetching, or one just did
+                if unknown:  # maybe a new key (rotation): retryable 503, not a logout
+                    raise KeysUnavailable()
                 return self._get(kid)
             self._next_try = now + REFETCH_AFTER  # other requests won't fetch meanwhile
         keys = self._load()  # outside the lock, so a slow fetch never blocks the others

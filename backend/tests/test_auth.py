@@ -229,11 +229,13 @@ def test_key_set_is_fetched_again_for_an_unknown_kid_but_not_too_often():
     now = [0.0]
     jwks = JwksCache(fetch=fetch, clock=lambda: now[0])
     assert jwks.key("k1") is not None
-    assert jwks.key("new") is None  # just fetched: no refetch yet
+    with pytest.raises(KeysUnavailable):  # just fetched: maybe a new key, try again (503)
+        jwks.key("new")
     now[0] = 60
-    assert jwks.key("new") is None  # unknown kid: one refetch
+    assert jwks.key("new") is None  # our own refetch doesn't have it: unknown (401)
     now[0] = 61
-    assert jwks.key("new") is None  # not again so soon
+    with pytest.raises(KeysUnavailable):  # not fetched again so soon
+        jwks.key("new")
     assert len(calls) == 2
     now[0] = 700  # older than 10 minutes: fetched again
     assert jwks.key("k1") is not None

@@ -42,7 +42,7 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint(
-            "deleted_at IS NULL OR (email IS NULL AND paypal_me IS NULL)",
+            "deleted_at IS NULL OR (email IS NULL AND paypal_me IS NULL AND name = 'Deleted user')",
             name="deleted_user_has_no_personal_data",
         ),
     )

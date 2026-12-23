@@ -46,7 +46,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "deleted_at IS NULL OR (email IS NULL AND paypal_me IS NULL)",
+            "deleted_at IS NULL OR (email IS NULL AND paypal_me IS NULL AND name = 'Deleted user')",
             name=op.f("ck_users_deleted_user_has_no_personal_data"),
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_users")),

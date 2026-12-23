@@ -1,22 +1,18 @@
 """Database tables and their constraints (docs/api.md, docs/money-rules.md). Needs Postgres."""
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from alembic import command
-from alembic.config import Config
 from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
 from app.db import engine
 from app.models import Expense, ExpenseShare, Group, GroupMember, User
+from tests.conftest import alembic_config, is_local_database
 
 MAX_CENTS = 99_999_999_999
-
-
-def alembic_config() -> Config:
-    return Config("alembic.ini")
 
 
 def make_user(db, name="Sara") -> User:
@@ -52,12 +48,12 @@ def make_expense(
     return expense
 
 
-def test_migrations_match_the_models():
-    command.upgrade(alembic_config(), "head")
+def test_migrations_match_the_models(migrated):
     command.check(alembic_config())  # raises if a model change has no migration
 
 
-def test_migration_downgrades_and_upgrades_again():
+@pytest.mark.skipif(not is_local_database(), reason="drops all tables: local databases only")
+def test_migration_downgrades_and_upgrades_again(migrated):
     command.downgrade(alembic_config(), "base")
     assert "expenses" not in inspect(engine).get_table_names()
     command.upgrade(alembic_config(), "head")
@@ -133,3 +129,15 @@ def test_share_group_must_match_the_expense_group(db):
             )
         )
         db.flush()
+
+
+def test_deleted_user_keeps_no_name(db):
+    gone = User(id=uuid.uuid4(), name="Sara Müller", deleted_at=datetime.now(UTC))
+    with pytest.raises(IntegrityError, match="ck_users_deleted_user_has_no_personal_data"):
+        db.add(gone)
+        db.flush()
+
+
+def test_deleted_user_is_stored_as_deleted_user(db):
+    db.add(User(id=uuid.uuid4(), name="Deleted user", deleted_at=datetime.now(UTC)))
+    db.flush()

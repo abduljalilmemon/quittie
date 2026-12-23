@@ -8,6 +8,7 @@ Nothing here logs tokens or emails.
 
 import json
 import logging
+import re
 import threading
 import time
 import urllib.request
@@ -31,6 +32,7 @@ logger = logging.getLogger(__name__)
 ALGORITHMS = {"ES256", "RS256"}
 JWKS_MAX_AGE = 600  # seconds; Supabase: don't cache the key set longer than 10 minutes
 REFETCH_AFTER = 30  # seconds; an unknown kid fetches the keys again at most this often
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")  # Postgres can't store NUL
 LEEWAY = 30  # seconds of clock difference allowed for exp and iat
 
 
@@ -52,8 +54,9 @@ def fetch_supabase_jwks() -> dict:
 class JwksCache:
     """The project's public keys by kid, fetched again when stale or a kid is unknown.
 
-    A failed or empty fetch keeps the keys we have (an outage must not log everyone
-    out) and is tried again after REFETCH_AFTER, so requests don't each wait for it.
+    A failed, empty or malformed fetch keeps the keys we have (an outage must not log
+    everyone out) and is tried again after REFETCH_AFTER. Only one request fetches;
+    the others keep using the cached keys. Only the very first fetch makes them wait.
     """
 
     def __init__(self, fetch: Callable[[], dict], clock: Callable[[], float] = time.monotonic):
@@ -69,30 +72,41 @@ class JwksCache:
             now = self._clock()
             age = None if self._fetched_at is None else now - self._fetched_at
             stale = age is None or age > JWKS_MAX_AGE
-            if now >= self._next_try and (stale or (kid not in self._keys and age > REFETCH_AFTER)):
-                self._next_try = now + REFETCH_AFTER
-                keys = self._load()
-                if keys:
+            due = stale or (kid not in self._keys and age > REFETCH_AFTER)
+            if now < self._next_try or not due:
+                return self._get(kid)
+            self._next_try = now + REFETCH_AFTER  # other requests won't fetch meanwhile
+            if not self._keys:  # nothing cached: everyone has to wait for this fetch
+                if keys := self._load():
                     self._keys, self._fetched_at = keys, now
-            if not self._keys:
-                raise KeysUnavailable()
-            return self._keys.get(kid)
+                return self._get(kid)
+        keys = self._load()  # outside the lock: the others keep using the old keys
+        with self._lock:
+            if keys:
+                self._keys, self._fetched_at = keys, now
+            return self._get(kid)
+
+    def _get(self, kid: str) -> jwt.PyJWK | None:
+        if not self._keys:
+            raise KeysUnavailable()
+        return self._keys.get(kid)
 
     def _load(self) -> dict[str, jwt.PyJWK]:
+        """Usable keys from one fetch; {} on any error, so the cached keys stay."""
         try:
-            raw_keys = self._fetch().get("keys", [])
+            raw_keys = self._fetch()["keys"]
+            keys = {}
+            for raw in raw_keys if isinstance(raw_keys, list) else []:
+                try:
+                    key = jwt.PyJWK(raw)
+                except Exception:
+                    continue  # malformed, or a key type or algorithm we can't use
+                if key.key_id and key.algorithm_name in ALGORITHMS:
+                    keys[key.key_id] = key
+            return keys
         except Exception:  # network, timeout, bad JSON: keep the old keys
             logger.warning("Could not fetch the Supabase signing keys")
             return {}
-        keys = {}
-        for raw in raw_keys:
-            try:
-                key = jwt.PyJWK(raw)
-            except jwt.PyJWTError:
-                continue  # a key type or algorithm we can't use
-            if key.key_id and key.algorithm_name in ALGORITHMS:
-                keys[key.key_id] = key
-        return keys
 
 
 _jwks = JwksCache(fetch_supabase_jwks)
@@ -131,8 +145,9 @@ def claims_from_token(token: str, jwks: JwksCache) -> dict:
 
 
 def _name(claims: dict) -> str:
-    name = (claims.get("user_metadata") or {}).get("name")
-    name = name.strip()[:50].strip() if isinstance(name, str) else ""
+    metadata = claims.get("user_metadata")
+    name = metadata.get("name") if isinstance(metadata, dict) else None
+    name = CONTROL_CHARS.sub("", name).strip()[:50].strip() if isinstance(name, str) else ""
     return name or "Quittie user"
 
 
@@ -144,7 +159,9 @@ def user_for_claims(session: Session, claims: dict) -> User:
         email = claims.get("email")
         values = {
             "id": user_id,
-            "email": email if isinstance(email, str) and 0 < len(email) <= 320 else None,
+            "email": email
+            if isinstance(email, str) and 0 < len(email) <= 320 and not CONTROL_CHARS.search(email)
+            else None,
             "name": _name(claims),
         }
         session.execute(insert(User).values(**values).on_conflict_do_nothing(index_elements=["id"]))

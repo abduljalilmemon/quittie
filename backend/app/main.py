@@ -15,13 +15,14 @@ from app.settings import settings
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Quittie API")
+# Before CORS, so CORS wraps it and even a 500 gets the CORS headers.
+install_error_handlers(app)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-install_error_handlers(app)
 app.include_router(me_router)
 
 

@@ -300,3 +300,62 @@ def test_database_errors_hide_their_parameters(migrated):
     with SessionLocal() as session, pytest.raises(DBAPIError) as error:
         session.execute(text("SELECT CAST(:v AS uuid)"), {"v": "secret.person@example.com"})
     assert "secret.person" not in str(error.value).split("[SQL:")[1]
+
+
+def test_500_keeps_the_cors_headers(client):
+    def boom():
+        raise RuntimeError("unexpected")
+
+    app.add_api_route("/test-boom", boom)
+    try:
+        origin = settings.cors_origins[0]
+        response = client.get("/test-boom", headers={"Origin": origin})
+    finally:
+        app.router.routes.pop()
+    assert response.status_code == 500
+    assert response.headers["access-control-allow-origin"] == origin
+
+
+def test_requests_use_the_cached_keys_while_one_refreshes_them():
+    now, calls = [0.0], []
+    refreshing, release = threading.Event(), threading.Event()
+
+    def fetch():
+        calls.append(1)
+        if len(calls) == 2:  # the refresh is slow
+            refreshing.set()
+            release.wait(5)
+        return jwk_set((KEY, "k1"))
+
+    jwks = JwksCache(fetch=fetch, clock=lambda: now[0])
+    jwks.key("k1")
+    now[0] = 700  # stale: the next call refreshes
+    refresher = threading.Thread(target=jwks.key, args=("k1",))
+    refresher.start()
+    assert refreshing.wait(5)
+    started = time.monotonic()
+    assert jwks.key("k1") is not None  # doesn't wait for the slow refresh
+    assert time.monotonic() - started < 1
+    release.set()
+    refresher.join()
+
+
+@pytest.mark.parametrize("bad", [{"keys": ["x"]}, {"keys": None}, {"keys": [{"kty": 5}]}, []])
+def test_malformed_key_set_keeps_the_cached_keys(bad):
+    now, responses = [0.0], [jwk_set((KEY, "k1")), bad]
+    jwks = JwksCache(fetch=lambda: responses.pop(0), clock=lambda: now[0])
+    assert jwks.key("k1") is not None
+    now[0] = 700
+    assert jwks.key("k1") is not None
+
+
+def test_control_characters_are_removed_from_the_name_in_the_token(client):
+    assert get_me(client, token(user_metadata={"name": "Sa\x00ra\n"})).json()["name"] == "Sara"
+
+
+def test_patch_me_rejects_control_characters_in_the_name(client):
+    response = client.patch(
+        "/me", json={"name": "a\x00b"}, headers={"Authorization": f"Bearer {token()}"}
+    )
+    assert response.status_code == 422
+    assert "name" in response.json()["error"]["fields"]

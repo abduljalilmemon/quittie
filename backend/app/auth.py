@@ -56,7 +56,7 @@ class JwksCache:
 
     A failed, empty or malformed fetch keeps the keys we have (an outage must not log
     everyone out) and is tried again after REFETCH_AFTER. Only one request fetches;
-    the others keep using the cached keys. Only the very first fetch makes them wait.
+    the others keep using the cached keys, or get 503 while nothing is cached yet.
     """
 
     def __init__(self, fetch: Callable[[], dict], clock: Callable[[], float] = time.monotonic):
@@ -76,11 +76,7 @@ class JwksCache:
             if now < self._next_try or not due:
                 return self._get(kid)
             self._next_try = now + REFETCH_AFTER  # other requests won't fetch meanwhile
-            if not self._keys:  # nothing cached: everyone has to wait for this fetch
-                if keys := self._load():
-                    self._keys, self._fetched_at = keys, now
-                return self._get(kid)
-        keys = self._load()  # outside the lock: the others keep using the old keys
+        keys = self._load()  # outside the lock, so a slow fetch never blocks the others
         with self._lock:
             if keys:
                 self._keys, self._fetched_at = keys, now
@@ -151,24 +147,29 @@ def _name(claims: dict) -> str:
     return name or "Quittie user"
 
 
+def _email(claims: dict) -> str | None:
+    email = claims.get("email")
+    ok = isinstance(email, str) and 0 < len(email) <= 320 and not CONTROL_CHARS.search(email)
+    return email if ok else None
+
+
 def user_for_claims(session: Session, claims: dict) -> User:
-    """The token's user, created on first use. Safe when two requests race."""
+    """The token's user, created on first use. Safe when two requests race.
+
+    Supabase owns the email: a changed one in the token is copied over.
+    """
     user_id = uuid.UUID(claims["sub"])
     user = session.get(User, user_id)
     if user is None:
-        email = claims.get("email")
-        values = {
-            "id": user_id,
-            "email": email
-            if isinstance(email, str) and 0 < len(email) <= 320 and not CONTROL_CHARS.search(email)
-            else None,
-            "name": _name(claims),
-        }
+        values = {"id": user_id, "email": _email(claims), "name": _name(claims)}
         session.execute(insert(User).values(**values).on_conflict_do_nothing(index_elements=["id"]))
         session.commit()
         user = session.get(User, user_id)
     if user is None or user.deleted_at is not None:
         raise not_authenticated()
+    if (email := _email(claims)) and email != user.email:
+        user.email = email
+        session.commit()
     return user
 
 

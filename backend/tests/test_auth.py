@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, text
 from sqlalchemy.exc import DBAPIError
 
-from app.auth import JwksCache, get_jwks, user_for_claims
+from app.auth import JwksCache, KeysUnavailable, get_jwks, user_for_claims
 from app.db import SessionLocal, get_session
 from app.errors import install_error_handlers
 from app.main import app
@@ -359,3 +359,32 @@ def test_patch_me_rejects_control_characters_in_the_name(client):
     )
     assert response.status_code == 422
     assert "name" in response.json()["error"]["fields"]
+
+
+def test_email_change_in_supabase_reaches_the_database(client):
+    sub = str(uuid.uuid4())
+    get_me(client, token(sub=sub, email="old@example.com"))
+    assert (
+        get_me(client, token(sub=sub, email="new@example.com")).json()["email"] == "new@example.com"
+    )
+
+
+def test_first_fetch_does_not_make_other_requests_wait():
+    fetching, release = threading.Event(), threading.Event()
+
+    def slow_fetch():
+        fetching.set()
+        release.wait(5)
+        return jwk_set((KEY, "k1"))
+
+    jwks = JwksCache(fetch=slow_fetch)
+    first = threading.Thread(target=jwks.key, args=("k1",))
+    first.start()
+    assert fetching.wait(5)
+    started = time.monotonic()
+    with pytest.raises(KeysUnavailable):  # 503 right away, no waiting
+        jwks.key("k1")
+    assert time.monotonic() - started < 1
+    release.set()
+    first.join()
+    assert jwks.key("k1") is not None

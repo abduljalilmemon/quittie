@@ -1,6 +1,6 @@
 # Contributing to Quittie
 
-We are three people, each owning one area (`area:frontend`, `area:backend`, `area:platform`). See [docs/PLAN.md](docs/PLAN.md). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
+We are three people (owners decided 23 Dec 2026, see [docs/PLAN.md](docs/PLAN.md)): Shaheryar owns the web frontend (`area:frontend`), Jay owns the backend, payments, platform and AI (`area:backend`, `area:platform`), and Danish owns the mobile app in `mobile/` (`area:mobile`; Expo, Android first, separate from the web beta). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
 
 ## Workflow
 
@@ -61,6 +61,6 @@ Since we squash merge, the **PR title** becomes the commit on `main`, so write t
 
 - **Money is integer cents. Never floats.** Read [docs/money-rules.md](docs/money-rules.md).
 - **The web app must work in phone browsers** (Safari on iPhone, Chrome on Android). The beta is web-first, built with Next.js in `frontend/`.
-- **Only Shaheryar edits `frontend/`.** Everyone else reviews and suggests (team decision, 21 Dec 2026).
+- **Only Shaheryar edits `frontend/`** (team decision, 21 Dec 2026) **and only Danish edits `mobile/`** (23 Dec 2026). Everyone else reviews and suggests.
 - **No secrets in the repo.** Use `.env` (ignored) and keep an `.env.example` with dummy values.
 - **No personal data** (names, emails, IBANs) in logs, error reports or test fixtures.

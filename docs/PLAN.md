@@ -26,7 +26,7 @@ Full reasoning: [Quittie project plan v2](https://claude.ai/artifact/AGvjLp896j4
 | Web frontend (Next.js, `frontend/`) | Shaheryar (only he edits it) | `area:frontend` |
 | Backend + money logic | Jay | `area:backend` |
 | Payments, platform + AI | Jay | `area:platform` |
-| Mobile app (Expo, Android first; separate from the web beta, not needed for 31 Jan) | Danish | none yet |
+| Mobile app (Expo, `mobile/`, Android first; separate from the web beta, not needed for 31 Jan) | Danish | `area:mobile` |
 
 Each owner writes their own code, tests and a short write-up in `docs/`. Help with hints, never by taking over someone's feature.
 

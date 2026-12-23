@@ -48,6 +48,10 @@
     {
       "name": "area:platform",
       "color": "d93f0b"
+    },
+    {
+      "name": "area:mobile",
+      "color": "5319e7"
     }
   ],
   "issues": [

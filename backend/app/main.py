@@ -9,10 +9,14 @@ from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.errors import install_error_handlers
+from app.groups import router as groups_router
+from app.invites import router as invites_router
+from app.logs import install_log_redaction
 from app.me import router as me_router
 from app.settings import settings
 
 logger = logging.getLogger(__name__)
+install_log_redaction()
 
 app = FastAPI(title="Quittie API")
 # Before CORS, so CORS wraps it and even a 500 gets the CORS headers.
@@ -24,6 +28,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(me_router)
+app.include_router(groups_router)
+app.include_router(invites_router)
 
 
 @app.get("/health")

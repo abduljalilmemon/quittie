@@ -10,6 +10,7 @@ from collections.abc import Iterator
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import URL, create_engine, make_url, text
 from sqlalchemy.orm import Session
 
@@ -73,3 +74,19 @@ def db(migrated) -> Iterator[Session]:
         finally:
             session.close()
             transaction.rollback()
+
+
+@pytest.fixture
+def client(db, monkeypatch) -> Iterator[TestClient]:
+    """The app with the db session above and keys that check tests/tokens.py tokens."""
+    from app.auth import JwksCache, get_jwks
+    from app.db import get_session
+    from app.main import app
+    from tests.tokens import KEY, jwk_set
+
+    monkeypatch.setattr(settings, "supabase_url", "https://test.supabase.co")
+    jwks = JwksCache(fetch=lambda: jwk_set((KEY, "k1")))
+    app.dependency_overrides[get_jwks] = lambda: jwks
+    app.dependency_overrides[get_session] = lambda: db
+    yield TestClient(app)
+    app.dependency_overrides.clear()

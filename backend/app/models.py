@@ -23,8 +23,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
+from app.money import MAX_AMOUNT_CENTS
 
-MAX_AMOUNT_CENTS = 99_999_999_999  # EUR 999,999,999.99, the GiroCode maximum
 AMOUNT_IN_RANGE = f"amount_cents BETWEEN 1 AND {MAX_AMOUNT_CENTS}"
 
 

@@ -8,7 +8,8 @@ leftover cents. Errors never contain names, emails or IBANs.
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-MAX_AMOUNT_CENTS = 99_999_999_999  # EUR 999,999,999.99, the GiroCode maximum
+# The one definition of the amount limit; models and payments import it from here.
+MAX_AMOUNT_CENTS = 99_999_999_999  # EUR 999,999,999.99, the GiroCode (EPC QR) maximum
 
 
 class SplitError(ValueError):

@@ -8,7 +8,8 @@ This module never logs anything, and its error messages never contain the IBAN.
 import re
 from urllib.parse import quote
 
-MAX_AMOUNT_CENTS = 99_999_999_999  # EUR 999,999,999.99, the EPC maximum
+from app.money import MAX_AMOUNT_CENTS  # EUR 999,999,999.99, also the EPC maximum
+
 MAX_NAME_CHARS = 70
 MAX_REFERENCE_CHARS = 140
 MAX_PAYLOAD_BYTES = 331

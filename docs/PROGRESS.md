@@ -30,10 +30,8 @@ Last updated: 23 Dec 2026
 
 | PR | What |
 | --- | --- |
-| [#51](https://github.com/abduljalilmemon/quittie/pull/51) | API contract in `docs/api.md` (#13) |
-| [#52](https://github.com/abduljalilmemon/quittie/pull/52) | Database models and first migration; tests use their own `quittie_test` database (#12) |
-| [#53](https://github.com/abduljalilmemon/quittie/pull/53) | Equal and exact splits, balances, random test that balances sum to 0 (#23, #24) |
-| [#54](https://github.com/abduljalilmemon/quittie/pull/54) | Debt simplification, fewest transfers (#28) |
+| [#55](https://github.com/abduljalilmemon/quittie/pull/55) | Backend foundation: models and migrations, splits and balances, debt simplification, Supabase login, `GET`/`PATCH /me` (#12, #24; part of #18, #23, #28). Replaces #52, #53, #54. Review this first |
+| [#51](https://github.com/abduljalilmemon/quittie/pull/51) | Docs: API contract in `docs/api.md` (#13), owners and Supabase Auth decisions, PR size rule, this progress log. Replaces #50 |
 
 ## Next up
 

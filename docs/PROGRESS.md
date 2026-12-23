@@ -2,7 +2,7 @@
 
 A short log of where we are. Update it in every PR (see [CONTRIBUTING.md](../CONTRIBUTING.md)). The plan itself is in [PLAN.md](PLAN.md).
 
-Last updated: 21 Dec 2026
+Last updated: 23 Dec 2026
 
 ## Current week
 
@@ -21,14 +21,14 @@ Last updated: 21 Dec 2026
 | 21 Dec 2026 | [#36](https://github.com/abduljalilmemon/quittie/pull/36) | Next.js web frontend in `frontend/` (Shaheryar): auth pages, dashboard with demo data |
 | 21 Dec 2026 | [#37](https://github.com/abduljalilmemon/quittie/pull/37) | PR review skill for Claude Code, deployment comparison (recommends Fly.io) |
 | 21 Dec 2026 | [#38](https://github.com/abduljalilmemon/quittie/pull/38) | CI job for `frontend/` (lint, build) |
+| 22 Dec 2026 | [#39](https://github.com/abduljalilmemon/quittie/pull/39) | Expo app removed, CORS default for Next.js, docs updated for the Next.js decision |
+| 22 Dec 2026 | [#41](https://github.com/abduljalilmemon/quittie/pull/41) | GiroCode QR image (PNG/SVG) and a test script; read correctly by the Sparkasse app |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
 ## In review
 
-| PR | What |
-| --- | --- |
-| [#39](https://github.com/abduljalilmemon/quittie/pull/39) | Remove the Expo app, CORS default for Next.js, docs updated for the Next.js decision |
+Nothing right now.
 
 ## Next up
 
@@ -39,6 +39,8 @@ Last updated: 21 Dec 2026
 - [ ] Decide the backend owner
 - [ ] Project board (To do, In progress, Done) with all issues
 - [ ] Staging deploy, following [deployment.md](deployment.md)
+- [ ] Ask for the bank account holder's name, not a nickname (Verification of Payee): [#40](https://github.com/abduljalilmemon/quittie/issues/40)
+- [ ] GiroCode in a banking app with reference text and umlauts, and the web app on a real iPhone: [#21](https://github.com/abduljalilmemon/quittie/issues/21)
 
 ## Blockers / decisions
 

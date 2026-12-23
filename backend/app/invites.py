@@ -93,8 +93,11 @@ def create_invite(
 
 
 @router.get("/invites/{token}")
-def preview_invite(token: str, session: Annotated[Session, Depends(get_session)]) -> InvitePreview:
+def preview_invite(
+    token: str, session: Annotated[Session, Depends(get_session)], response: Response
+) -> InvitePreview:
     """No login needed: the join page shows the group before the user logs in."""
+    response.headers["Cache-Control"] = "no-store"  # the URL holds the token
     invite = find_invite(session, token)
     group = session.get_one(Group, invite.group_id)
     count = session.scalar(
@@ -111,7 +114,9 @@ def accept_invite(
     token: str,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_session)],
+    response: Response,
 ) -> Accepted:
+    response.headers["Cache-Control"] = "no-store"  # the URL holds the token
     invite = find_invite(session, token)
     # ON CONFLICT DO NOTHING: an existing member, or two accepts at the same moment,
     # end up as one membership row and neither request fails.

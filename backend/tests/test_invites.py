@@ -80,6 +80,7 @@ def test_invite_page_needs_no_login_and_shows_only_name_emoji_and_count(client, 
             "group": {"name": "Flat 4B", "emoji": "🏠", "member_count": 2},
             "expires_at": link["expires_at"],
         }
+        assert response.headers["cache-control"] == "no-store"  # the URL holds the token
 
 
 def test_only_members_can_make_invites(client):
@@ -130,6 +131,7 @@ def test_accepting_joins_the_group_and_the_link_works_many_times(client, db):
         response = client.post(f"/invites/{link['token']}/accept", headers=bearer(tok))
         assert response.status_code == 200
         assert response.json() == {"group_id": group["id"]}
+        assert response.headers["cache-control"] == "no-store"
         assert client.get(f"/groups/{group['id']}", headers=bearer(tok)).status_code == 200
     names = [
         m["name"]

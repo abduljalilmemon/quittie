@@ -37,7 +37,7 @@ Endpoint-specific codes are listed with each endpoint.
 
 ## Auth
 
-> **To be confirmed by the team.** PLAN.md suggests Supabase Auth; this section assumes it. With our own JWT instead, auth gets its own endpoints and the rest stays the same.
+> **Decided 23 Dec 2026:** the team chose Supabase Auth.
 
 - The **frontend talks to Supabase directly** (`@supabase/supabase-js`) for sign up, log in, log out, email verification and password reset. The backend has **no** login or signup endpoints.
 - Every API call sends `Authorization: Bearer <access_token>` (Supabase session). supabase-js refreshes it.

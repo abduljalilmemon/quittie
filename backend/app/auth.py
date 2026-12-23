@@ -7,6 +7,7 @@ Nothing here logs tokens or emails.
 """
 
 import json
+import logging
 import threading
 import time
 import urllib.request
@@ -21,13 +22,20 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.errors import not_authenticated
+from app.errors import ApiError, not_authenticated
 from app.models import User
 from app.settings import settings
+
+logger = logging.getLogger(__name__)
 
 ALGORITHMS = {"ES256", "RS256"}
 JWKS_MAX_AGE = 600  # seconds; Supabase: don't cache the key set longer than 10 minutes
 REFETCH_AFTER = 30  # seconds; an unknown kid fetches the keys again at most this often
+LEEWAY = 30  # seconds of clock difference allowed for exp and iat
+
+
+class KeysUnavailable(Exception):
+    """We have no usable signing keys: Supabase unreachable or not set up for JWKS."""
 
 
 def issuer() -> str:
@@ -42,29 +50,49 @@ def fetch_supabase_jwks() -> dict:
 
 
 class JwksCache:
-    """The project's public keys by kid, fetched again when stale or a kid is unknown."""
+    """The project's public keys by kid, fetched again when stale or a kid is unknown.
+
+    A failed or empty fetch keeps the keys we have (an outage must not log everyone
+    out) and is tried again after REFETCH_AFTER, so requests don't each wait for it.
+    """
 
     def __init__(self, fetch: Callable[[], dict], clock: Callable[[], float] = time.monotonic):
         self._fetch, self._clock = fetch, clock
         self._keys: dict[str, jwt.PyJWK] = {}
         self._fetched_at: float | None = None
+        self._next_try = float("-inf")
         self._lock = threading.Lock()
 
     def key(self, kid: str) -> jwt.PyJWK | None:
+        """The key for kid, or None if unknown. Raises KeysUnavailable if we have none."""
         with self._lock:
             now = self._clock()
             age = None if self._fetched_at is None else now - self._fetched_at
-            if age is None or age > JWKS_MAX_AGE or (kid not in self._keys and age > REFETCH_AFTER):
-                keys = {}
-                for raw in self._fetch().get("keys", []):
-                    try:
-                        key = jwt.PyJWK(raw)
-                    except jwt.PyJWTError:
-                        continue  # a key type or algorithm we can't use
-                    if key.key_id and key.algorithm_name in ALGORITHMS:
-                        keys[key.key_id] = key
-                self._keys, self._fetched_at = keys, now
+            stale = age is None or age > JWKS_MAX_AGE
+            if now >= self._next_try and (stale or (kid not in self._keys and age > REFETCH_AFTER)):
+                self._next_try = now + REFETCH_AFTER
+                keys = self._load()
+                if keys:
+                    self._keys, self._fetched_at = keys, now
+            if not self._keys:
+                raise KeysUnavailable()
             return self._keys.get(kid)
+
+    def _load(self) -> dict[str, jwt.PyJWK]:
+        try:
+            raw_keys = self._fetch().get("keys", [])
+        except Exception:  # network, timeout, bad JSON: keep the old keys
+            logger.warning("Could not fetch the Supabase signing keys")
+            return {}
+        keys = {}
+        for raw in raw_keys:
+            try:
+                key = jwt.PyJWK(raw)
+            except jwt.PyJWTError:
+                continue  # a key type or algorithm we can't use
+            if key.key_id and key.algorithm_name in ALGORITHMS:
+                keys[key.key_id] = key
+        return keys
 
 
 _jwks = JwksCache(fetch_supabase_jwks)
@@ -86,10 +114,15 @@ def claims_from_token(token: str, jwks: JwksCache) -> dict:
             key.key,
             algorithms=[key.algorithm_name],
             audience="authenticated",
+            leeway=LEEWAY,
             issuer=issuer(),
             options={"require": ["exp", "iat", "iss", "aud", "sub"]},
         )
         uuid.UUID(claims["sub"])
+    except KeysUnavailable:
+        raise ApiError(
+            503, "service_unavailable", "Login is unavailable, try again soon."
+        ) from None
     except (jwt.PyJWTError, ValueError, TypeError):
         raise not_authenticated() from None
     if claims.get("role") != "authenticated" or claims.get("is_anonymous") is not False:

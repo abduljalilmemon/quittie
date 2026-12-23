@@ -49,8 +49,15 @@ def install_error_handlers(app: FastAPI) -> None:
             fields.setdefault(".".join(path) or "body", err["msg"])
         return error_response(422, "validation_error", "Check the highlighted fields.", fields)
 
-    @app.exception_handler(Exception)
-    async def internal_error(request: Request, exc: Exception):
-        # Only the type: an exception's text can hold request data (e.g. SQL parameters).
-        logger.error("Unhandled %s on %s %s", type(exc).__name__, request.method, request.url.path)
-        return error_response(500, "internal_error", "Something went wrong on our side.")
+    @app.middleware("http")
+    async def internal_error(request: Request, call_next):
+        # Caught here rather than in an exception handler, because Starlette re-raises
+        # after those and the server would then log the full text. Log only the type:
+        # an exception's text can hold request data (e.g. a database row with an email).
+        try:
+            return await call_next(request)
+        except Exception as exc:
+            logger.error(
+                "Unhandled %s on %s %s", type(exc).__name__, request.method, request.url.path
+            )
+            return error_response(500, "internal_error", "Something went wrong on our side.")

@@ -10,6 +10,7 @@ from app.settings import settings
 engine = create_engine(
     settings.database_url,
     pool_pre_ping=True,
+    hide_parameters=True,  # SQL parameters (emails, names) never end up in errors or logs
     connect_args={"connect_timeout": 5},
 )
 SessionLocal = sessionmaker(bind=engine)

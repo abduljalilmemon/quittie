@@ -10,11 +10,14 @@ from datetime import UTC, datetime
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
+from sqlalchemy.exc import DBAPIError
 
 from app.auth import JwksCache, get_jwks, user_for_claims
 from app.db import SessionLocal, get_session
+from app.errors import install_error_handlers
 from app.main import app
 from app.models import User
 from app.settings import settings
@@ -81,7 +84,7 @@ def test_valid_token_creates_the_user(client, db):
 @pytest.mark.parametrize(
     "bad_token",
     [
-        token(exp=int(time.time()) - 10),  # expired
+        token(exp=int(time.time()) - 120),  # expired (beyond the 30 s leeway)
         token(iss="https://other.supabase.co/auth/v1"),  # wrong issuer
         token(aud="anon"),  # wrong audience
         token(key=OTHER_KEY),  # signed with another key, same kid
@@ -235,3 +238,65 @@ def test_key_set_is_fetched_again_for_an_unknown_kid_but_not_too_often():
     now[0] = 700  # older than 10 minutes: fetched again
     assert jwks.key("k1") is not None
     assert len(calls) == 3
+
+
+def test_token_issued_a_few_seconds_in_the_future_is_accepted(client):
+    # The API's clock may be slightly behind Supabase's.
+    assert get_me(client, token(iat=int(time.time()) + 5)).status_code == 200
+
+
+def test_key_set_outage_keeps_the_cached_keys_and_retries_rarely():
+    now, calls, down = [0.0], [], [False]
+
+    def fetch():
+        calls.append(1)
+        if down[0]:
+            raise OSError("network down")
+        return jwk_set((KEY, "k1"))
+
+    jwks = JwksCache(fetch=fetch, clock=lambda: now[0])
+    assert jwks.key("k1") is not None
+    down[0], now[0] = True, 700  # stale, and Supabase is down
+    assert jwks.key("k1") is not None  # old keys still work
+    now[0] = 710
+    assert jwks.key("k1") is not None  # no new attempt within 30 s
+    assert len(calls) == 2
+
+
+def test_empty_key_set_does_not_wipe_the_cached_keys():
+    now, responses = [0.0], [jwk_set((KEY, "k1")), {"keys": []}]
+    jwks = JwksCache(fetch=lambda: responses.pop(0), clock=lambda: now[0])
+    assert jwks.key("k1") is not None
+    now[0] = 700
+    assert jwks.key("k1") is not None
+
+
+def test_no_keys_at_all_is_a_503_not_a_logout(client):
+    def down():
+        raise OSError("network down")
+
+    app.dependency_overrides[get_jwks] = lambda: JwksCache(fetch=down)
+    response = get_me(client, token())
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "service_unavailable"
+
+
+def test_unexpected_error_is_a_500_without_its_text_in_the_logs(caplog):
+    caplog.set_level(logging.DEBUG)
+    broken = FastAPI()
+    install_error_handlers(broken)
+
+    @broken.get("/boom")
+    def boom():
+        raise RuntimeError("Failing row contains (secret.person@example.com)")
+
+    response = TestClient(broken).get("/boom")  # would raise if the error escaped
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "internal_error"
+    assert "secret.person" not in caplog.text
+
+
+def test_database_errors_hide_their_parameters(migrated):
+    with SessionLocal() as session, pytest.raises(DBAPIError) as error:
+        session.execute(text("SELECT CAST(:v AS uuid)"), {"v": "secret.person@example.com"})
+    assert "secret.person" not in str(error.value).split("[SQL:")[1]

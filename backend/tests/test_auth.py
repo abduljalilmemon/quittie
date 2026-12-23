@@ -394,3 +394,30 @@ def test_first_fetch_does_not_make_other_requests_wait():
     release.set()
     first.join()
     assert jwks.key("k1") is not None
+
+
+def test_app_loggers_stay_enabled_after_migrations(migrated):
+    # Otherwise the "never logged" test above could never fail.
+    for name in ("app.auth", "app.errors", "app.main"):
+        assert not logging.getLogger(name).disabled
+
+
+def test_stale_read_cannot_bring_the_old_email_back(migrated, monkeypatch):
+    monkeypatch.setattr(settings, "supabase_url", "https://test.supabase.co")
+    sub, now = uuid.uuid4(), int(time.time())
+    base = {"sub": str(sub), "user_metadata": {"name": "Sara"}}
+    try:
+        with SessionLocal() as setup:
+            user_for_claims(setup, {**base, "iat": now - 600, "email": "first@example.com"})
+        with SessionLocal() as laptop, SessionLocal() as phone:
+            stale = laptop.get(User, sub)  # the laptop's request has read the row...
+            user_for_claims(phone, {**base, "iat": now, "email": "new@example.com"})
+            # ...then writes from a token older than the phone's, newer than the row it read.
+            user_for_claims(laptop, {**base, "iat": now - 60, "email": "old@example.com"})
+            assert stale.id == sub  # keeps the stale row in the laptop session until here
+        with SessionLocal() as check:
+            assert check.get(User, sub).email == "new@example.com"
+    finally:
+        with SessionLocal() as session:
+            session.execute(delete(User).where(User.id == sub))
+            session.commit()

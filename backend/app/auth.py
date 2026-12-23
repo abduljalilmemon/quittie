@@ -20,6 +20,7 @@ from typing import Annotated
 import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import or_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -180,10 +181,19 @@ def user_for_claims(session: Session, claims: dict) -> User:
         user = session.get(User, user_id)
     if user is None or user.deleted_at is not None:
         raise not_authenticated()
-    newer = user.email_synced_at is None or issued > user.email_synced_at
-    if (email := _email(claims)) and email != user.email and newer:
-        user.email, user.email_synced_at = email, issued
+    if (email := _email(claims)) and email != user.email:
+        # One conditional UPDATE, so the database decides which token is newer even
+        # when two requests read the row at the same time.
+        changed = session.execute(
+            update(User)
+            .where(User.id == user_id, User.deleted_at.is_(None))
+            .where(or_(User.email_synced_at.is_(None), User.email_synced_at < issued))
+            .values(email=email, email_synced_at=issued)
+            .execution_options(synchronize_session=False)
+        )
         session.commit()
+        if changed.rowcount:
+            session.refresh(user)
     return user
 
 

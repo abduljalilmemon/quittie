@@ -8,6 +8,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.errors import install_error_handlers
+from app.me import router as me_router
 from app.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -19,6 +21,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+install_error_handlers(app)
+app.include_router(me_router)
 
 
 @app.get("/health")

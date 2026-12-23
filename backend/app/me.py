@@ -1,0 +1,61 @@
+"""GET /me and PATCH /me (docs/api.md, "Profile"). The bank account comes in a later PR."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+from sqlalchemy.orm import Session
+
+from app.auth import current_user
+from app.db import get_session
+from app.models import User
+
+router = APIRouter()
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+PaypalMe = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9]{1,64}$")]
+
+
+class Me(BaseModel):
+    id: uuid.UUID
+    name: str
+    email: str | None
+    paypal_me: str | None
+
+
+class MeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name | None = None
+    paypal_me: PaypalMe | None = None  # null removes it
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def name_not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("Name can't be empty.")
+        return value
+
+
+def me_response(user: User, response: Response) -> Me:
+    response.headers["Cache-Control"] = "no-store"  # holds the user's email
+    return Me(id=user.id, name=user.name, email=user.email, paypal_me=user.paypal_me)
+
+
+@router.get("/me")
+def get_me(user: Annotated[User, Depends(current_user)], response: Response) -> Me:
+    return me_response(user, response)
+
+
+@router.patch("/me")
+def patch_me(
+    update: MeUpdate,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    response: Response,
+) -> Me:
+    for field in update.model_fields_set:
+        setattr(user, field, getattr(update, field))
+    session.commit()
+    return me_response(user, response)

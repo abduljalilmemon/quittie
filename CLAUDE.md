@@ -29,7 +29,7 @@ Owners decided 23 Dec 2026. **Find out who the user is** (`gh api user --jq .log
 - Group balances must always add up to exactly 0.
 - GiroCode = EPC QR version 002, UTF-8, BIC optional. See [docs/girocode.md](docs/girocode.md).
 - IBANs and PayPal names are personal data: never in logs, Sentry, fixtures or commits.
-- No pushing to `main`. Branches named `<type>/<description>`, Conventional Commits, PRs under about 300 lines, 1 approval and green CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- No pushing to `main`. Branches named `<type>/<description>`, Conventional Commits, one feature per PR (bigger is OK if the description guides the reviewer: reading order, what each part does, which files need the most care), 1 approval and green CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - Not in scope: holding or moving money, bank connections.
 
 ## Useful files

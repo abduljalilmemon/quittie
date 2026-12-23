@@ -32,6 +32,7 @@ Every error has the same shape. `fields` is only there for 422 and maps a field 
 | 409 | `conflict` | The action clashes with the current state (details per endpoint) |
 | 422 | `validation_error` | Bad input. Needs a custom handler: FastAPI's default 422 has another shape |
 | 500 | `internal_error` | Bug. The message never contains input data (no IBANs, names, emails) |
+| 503 | `service_unavailable` | Login can't be checked right now: the Supabase signing keys can't be fetched and none are cached. Try again later; don't log the user out |
 
 Endpoint-specific codes are listed with each endpoint.
 

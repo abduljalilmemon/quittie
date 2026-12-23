@@ -21,7 +21,7 @@ gh pr checks <number>
 1. **Money is integer cents.** Amounts are `int` (Python), `BIGINT` (Postgres), whole-number `number` (TS), JSON fields end in `_cents`. Display formatting happens only at the very end.
 2. **No floats for money.** Flag `float(`, `Decimal` results stored as float, `parseFloat`, `* 100` / `/ 100` on stored values, `round(` on amounts, `REAL`/`NUMERIC` columns for money.
 3. **Leftover-cent rule.** Uneven splits: `base, rest = divmod(total, n)`; the first `rest` members **sorted by member id** get 1 extra cent. Shares must add up to exactly the total. Group balances must still sum to 0. Look for a test with an uneven split (e.g. 1000 cents / 3).
-4. **Size.** Under about 300 changed lines, one feature. Lock files, generated files and template assets don't count. If it's bigger, suggest how to split it.
+4. **Size.** One feature per PR. A big PR is fine if its description guides the reviewer: a reading order, what each part does, and which files need the most care. If it's big without that, ask for it; if it mixes unrelated changes, suggest how to split it.
 5. **Tests.** New behaviour has tests; bug fixes have a test that fails without the fix. CI (`backend`, `frontend`) is green.
 6. **Works on web.** The beta is web-first (iPhone users use Safari).
    - `frontend/` (Next.js): `npm run build` still works, and screens work in a phone browser (Safari on iPhone).

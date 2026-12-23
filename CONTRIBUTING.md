@@ -24,11 +24,11 @@ chore/repo-foundation
 docs/api-contract
 ```
 
-## Small pull requests
+## Pull requests: one feature each
 
-- One feature or fix per PR.
-- Aim for under about **300 changed lines** (lock files and generated files don't count).
-- If it grows bigger, split it: for example, the data model first, then the endpoint, then the screen.
+- One feature or fix per PR. Unrelated changes go in their own PR.
+- Size: a bigger PR is fine if the description **guides the reviewer**: a reading order (which files first), what each part does, and which files need the most care.
+- Smaller is still easier to review: split when the parts make sense on their own.
 - Reviews rotate. Review within one day if you can. Ask questions rather than rewrite.
 
 ## Commit messages: Conventional Commits

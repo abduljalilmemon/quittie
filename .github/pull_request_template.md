@@ -16,7 +16,7 @@ Closes #
 
 ## Checklist
 
-- [ ] Small and focused (under about 300 lines, one feature)
+- [ ] One feature; if it's big, the description gives a reading order and says which files need the most care
 - [ ] Tests added or updated
 - [ ] Money is integer cents, no floats ([money rules](../docs/money-rules.md))
 - [ ] No secrets, IBANs or other personal data in code, logs or test fixtures

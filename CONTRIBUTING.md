@@ -1,6 +1,6 @@
 # Contributing to Quittie
 
-We are three people, each owning one area (`area:frontend`, `area:backend`, `area:platform`). See [docs/PLAN.md](docs/PLAN.md). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
+We are three people (owners decided 23 Dec 2026, see [docs/PLAN.md](docs/PLAN.md)): Shaheryar owns the web frontend (`area:frontend`), Jay owns the backend, payments, platform and AI (`area:backend`, `area:platform`), and Danish owns the mobile app (Expo, Android first, separate from the web beta). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
 
 ## Workflow
 

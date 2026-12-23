@@ -28,7 +28,12 @@ Last updated: 23 Dec 2026
 
 ## In review
 
-Nothing right now.
+| PR | What |
+| --- | --- |
+| [#51](https://github.com/abduljalilmemon/quittie/pull/51) | API contract in `docs/api.md` (#13) |
+| [#52](https://github.com/abduljalilmemon/quittie/pull/52) | Database models and first migration; tests use their own `quittie_test` database (#12) |
+| [#53](https://github.com/abduljalilmemon/quittie/pull/53) | Equal and exact splits, balances, random test that balances sum to 0 (#23, #24) |
+| [#54](https://github.com/abduljalilmemon/quittie/pull/54) | Debt simplification, fewest transfers (#28) |
 
 ## Next up
 
@@ -36,7 +41,8 @@ Nothing right now.
 - [x] Labels, milestones and issues created from the plan (21 Dec)
 - [x] CI job for `frontend/` (21 Dec)
 - [x] Web beta frontend decided: Next.js in `frontend/` (21 Dec)
-- [ ] Decide the backend owner
+- [x] Owners decided (23 Dec)
+- [x] Auth decided: Supabase Auth (23 Dec)
 - [ ] Project board (To do, In progress, Done) with all issues
 - [ ] Staging deploy, following [deployment.md](deployment.md)
 - [ ] Ask for the bank account holder's name, not a nickname (Verification of Payee): [#40](https://github.com/abduljalilmemon/quittie/issues/40)
@@ -44,5 +50,6 @@ Nothing right now.
 
 ## Blockers / decisions
 
-- **Backend owner not decided yet.** `frontend/` is Shaheryar's, `area:platform` is Jay's.
+- **Decided, 23 Dec 2026: owners.** Web frontend (`frontend/`): Shaheryar, and only he edits it. Backend, payments, platform and AI: Jay. Mobile app: Danish (Expo, Android first), separate from the web beta and not needed for 31 January.
+- **Decided, 23 Dec 2026: Supabase Auth.** The web app signs in with Supabase; the backend checks the token (see `docs/api.md`, #51).
 - **Decided, 21 Dec 2026: the web beta is the Next.js app in `frontend/`.** Owner: Shaheryar, and nobody else edits `frontend/`. The Expo `app/` is removed (#39), so no screen is built twice. A mobile app comes later, as a separate project; the Apple developer account (€99/year) is only needed then.

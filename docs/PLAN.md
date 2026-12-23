@@ -24,16 +24,17 @@ Full reasoning: [Quittie project plan v2](https://claude.ai/artifact/AGvjLp896j4
 | Area | Owner | Label |
 | --- | --- | --- |
 | Web frontend (Next.js, `frontend/`) | Shaheryar (only he edits it) | `area:frontend` |
-| Backend + money logic | _TBD_ | `area:backend` |
+| Backend + money logic | Jay | `area:backend` |
 | Payments, platform + AI | Jay | `area:platform` |
+| Mobile app (Expo, Android first; separate from the web beta, not needed for 31 Jan) | Danish | none yet |
 
 Each owner writes their own code, tests and a short write-up in `docs/`. Help with hints, never by taking over someone's feature.
 
 ## Decide at kickoff (before week 1 work starts)
 
-- [ ] Confirm owners for each area
+- [x] Confirm owners for each area (decided 23 Dec 2026): web frontend Shaheryar; backend, payments, platform and AI Jay; mobile app Danish
 - [x] Web version for the beta: **Next.js in `frontend/`** (decided 21 Dec 2026; the Expo app was dropped). A mobile app comes later, separately; Apple developer account ($99/year) only then
-- [ ] Auth: Supabase Auth (suggested) or own JWT
+- [x] Auth: **Supabase Auth** (decided 23 Dec 2026)
 - [ ] Money rules: integer cents; leftover cents of an uneven split go to members in a fixed order (by member id)
 - [ ] API contract: list main endpoints in `docs/api.md`
 - [ ] Check the BTU exam calendar; move dates if exams start before 15 Feb

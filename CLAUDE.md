@@ -4,20 +4,21 @@ Context for Claude Code sessions in this repo.
 
 ## Project
 
-Quittie is an expense-splitting app ("Split the bill. Stay quitt."), a student project at BTU Cottbus. Three equal team members each own one area. The plan, timeline and rules are in [docs/PLAN.md](docs/PLAN.md). That file is the source of truth for scope. **Never edit `docs/PLAN.md`** unless the user explicitly asks you to.
+Quittie is an expense-splitting app ("Split the bill. Stay quitt."), a student project at BTU Cottbus. Three team members, each owning their own areas. The plan, timeline and rules are in [docs/PLAN.md](docs/PLAN.md). That file is the source of truth for scope. **Never edit `docs/PLAN.md`** unless the user explicitly asks you to.
 
 | Area | Label | Folder |
 | --- | --- | --- |
 | Web frontend (Next.js). Owner: Shaheryar, GitHub `ShaheryarScriptsX`. **Only he edits it** | `area:frontend` | `frontend/` |
-| Backend + money logic | `area:backend` | `backend/` |
-| Payments, platform + AI (CI, deployment, GiroCode, PayPal.me, receipt scanning) | `area:platform` | `.github/`, `docs/`, `scripts/`, payment and AI modules |
+| Backend + money logic. Owner: Jay | `area:backend` | `backend/` |
+| Payments, platform + AI (CI, deployment, GiroCode, PayPal.me, receipt scanning). Owner: Jay | `area:platform` | `.github/`, `docs/`, `scripts/`, payment and AI modules |
+| Mobile app (Expo, Android first). Owner: Danish, GitHub `danishhafeez322`. Separate from the web beta, not needed for 31 Jan | none yet | not in this repo yet |
 
-**The user of these sessions owns `area:platform`.** Don't write frontend or backend feature code: it belongs to teammates. You can explain, review, or give hints about it. Platform code that has to live in `backend/` (for example the GiroCode generator) is fine, but keep it small and in its own module.
+**The user of these sessions is Jay and owns `area:backend` and `area:platform`** (owners decided 23 Dec 2026). Don't write frontend or mobile app code: it belongs to teammates. You can explain, review, or give hints about it.
 
 ## Stack
 
 - `backend/`: **FastAPI** (Python) with **PostgreSQL**.
-- `frontend/`: **Next.js** (TypeScript) web app. **Team decision, 21 Dec 2026: this is the web beta** (31 Jan 2027). It must work in phone browsers (Safari on iPhone, Chrome on Android). **Never edit files in `frontend/`**: only Shaheryar does; review or give hints instead. A mobile app comes later, as a separate project.
+- `frontend/`: **Next.js** (TypeScript) web app. **Team decision, 21 Dec 2026: this is the web beta** (31 Jan 2027). It must work in phone browsers (Safari on iPhone, Chrome on Android). **Never edit files in `frontend/`**: only Shaheryar does; review or give hints instead. The mobile app (Expo, Android first) is Danish's, separate from the web beta.
 - CI: **GitHub Actions** (`.github/workflows/ci.yml`). The jobs `backend` and `frontend` always run, and skip their steps until there is code (`*.py` in `backend/`, or `frontend/package.json`). Keep those job names stable: they are the required checks in branch protection.
 
 ## Rules

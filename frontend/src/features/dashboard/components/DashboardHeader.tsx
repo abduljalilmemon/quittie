@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { useAppSession } from "@/features/session/AppSession";
+import { config } from "@/lib/config";
 
 export function DashboardHeader() {
   const { me } = useAppSession();
@@ -23,9 +24,13 @@ export function DashboardHeader() {
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <Button type="button" onClick={() => setNotice(true)}>
-            + Add expense
-          </Button>
+          {config.authEnabled ? (
+            <ButtonLink href="/expenses/new">+ Add expense</ButtonLink>
+          ) : (
+            <Button type="button" onClick={() => setNotice(true)}>
+              + Add expense
+            </Button>
+          )}
           <Link
             href="/profile"
             aria-label="Profile"

@@ -18,6 +18,7 @@ export function RecentExpenses({ expenses }: { expenses: Expense[] }) {
         </Link>
       }
     >
+      {expenses.length === 0 ? <p className="text-sm text-muted">No expenses yet.</p> : null}
       <ul className="divide-y divide-white/5">
         {expenses.map((e) => {
           const [day, month] = dateFormat.format(new Date(`${e.date}T12:00:00`)).split(" ");

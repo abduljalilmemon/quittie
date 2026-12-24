@@ -2,7 +2,7 @@ import { apiFetch } from "@/lib/api";
 
 import type { Group, GroupInput, GroupSummary, Invite, InvitePreview } from "./types";
 
-type SummaryResponse = {
+export type GroupSummaryResponse = {
   id: string;
   name: string;
   emoji: string;
@@ -18,6 +18,14 @@ type GroupResponse = {
   members: { id: string; name: string; balance_cents: number; deleted: boolean }[];
   your_balance_cents: number;
 };
+
+export const toGroupSummary = (g: GroupSummaryResponse): GroupSummary => ({
+  id: g.id,
+  name: g.name,
+  emoji: g.emoji,
+  memberCount: g.member_count,
+  yourBalanceCents: g.your_balance_cents,
+});
 
 const toGroup = (r: GroupResponse): Group => ({
   id: r.id,
@@ -37,14 +45,8 @@ const invitePath = (token: string) => `/invites/${encodeURIComponent(token)}`;
 
 /** Your groups, newest first. */
 export async function getGroups(): Promise<GroupSummary[]> {
-  const { items } = await apiFetch<{ items: SummaryResponse[] }>("/groups");
-  return items.map((g) => ({
-    id: g.id,
-    name: g.name,
-    emoji: g.emoji,
-    memberCount: g.member_count,
-    yourBalanceCents: g.your_balance_cents,
-  }));
+  const { items } = await apiFetch<{ items: GroupSummaryResponse[] }>("/groups");
+  return items.map(toGroupSummary);
 }
 
 export async function getGroup(id: string): Promise<Group> {

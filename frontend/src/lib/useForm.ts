@@ -43,15 +43,17 @@ export function useForm<T extends Record<string, string>>(
     [],
   );
 
+  const set = (name: keyof T & string, value: string) => {
+    setValues((v) => ({ ...v, [name]: value }));
+    setErrors((err) => ({ ...err, [name]: undefined }));
+  };
+
   // Props to spread on a FormField: <FormField {...field("email")} />
   const field = (name: keyof T & string) => ({
     name,
     value: values[name],
     error: errors[name],
-    onChange: (e: ChangeEvent<HTMLInputElement>) => {
-      setValues((v) => ({ ...v, [name]: e.target.value }));
-      setErrors((err) => ({ ...err, [name]: undefined }));
-    },
+    onChange: (e: ChangeEvent<HTMLInputElement>) => set(name, e.target.value),
   });
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -74,5 +76,5 @@ export function useForm<T extends Record<string, string>>(
     }
   };
 
-  return { values, errors, formError, pending, field, onSubmit };
+  return { values, errors, formError, pending, field, set, onSubmit };
 }

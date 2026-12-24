@@ -119,3 +119,20 @@ def test_paypal_me_link_rejects_bad_amounts(cents):
 def test_paypal_me_link_rejects_bad_usernames(username):
     with pytest.raises(GiroCodeError, match="PayPal"):
         paypal_me_link(username, 100)
+
+
+@pytest.mark.parametrize("bic", ["cobadeffxxx", "COBADEFF", " COBADEFFXXX "])
+def test_bic_goes_in_line_5_uppercased(bic):
+    payload = build_epc_payload("Max", IBAN, 100, bic=bic)
+    assert payload.split("\n")[4] == bic.strip().upper()
+
+
+def test_no_bic_leaves_line_5_empty():
+    assert build_epc_payload("Max", IBAN, 100, bic=None).split("\n")[4] == ""
+
+
+@pytest.mark.parametrize("bad", ["COBA", "COBADEFF1", "COBADEFFXXXX", "12BADEFF", "COBA DEFF"])
+def test_bad_bic_is_rejected_without_repeating_it(bad):
+    with pytest.raises(GiroCodeError) as error:
+        build_epc_payload("Max", IBAN, 100, bic=bad)
+    assert bad.upper() not in str(error.value)

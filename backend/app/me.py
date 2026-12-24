@@ -1,4 +1,5 @@
-"""GET /me and PATCH /me (docs/api.md, "Profile"). The bank account comes in a later PR."""
+"""GET /me and PATCH /me (docs/api.md, "Profile"). The only place a user's own email and
+bank account are returned."""
 
 import uuid
 from typing import Annotated
@@ -8,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 from sqlalchemy.orm import Session
 
 from app.auth import current_user
+from app.bank_account import BankAccountOut, bank_account_of
 from app.db import get_session
 from app.models import User
 
@@ -27,6 +29,7 @@ class Me(BaseModel):
     name: str
     email: str | None
     paypal_me: str | None
+    bank_account: BankAccountOut | None
 
 
 class MeUpdate(BaseModel):
@@ -43,14 +46,24 @@ class MeUpdate(BaseModel):
         return value
 
 
-def me_response(user: User, response: Response) -> Me:
-    response.headers["Cache-Control"] = "no-store"  # holds the user's email
-    return Me(id=user.id, name=user.name, email=user.email, paypal_me=user.paypal_me)
+def me_response(session: Session, user: User, response: Response) -> Me:
+    response.headers["Cache-Control"] = "no-store"  # holds the user's email and IBAN
+    return Me(
+        id=user.id,
+        name=user.name,
+        email=user.email,
+        paypal_me=user.paypal_me,
+        bank_account=bank_account_of(session, user.id),
+    )
 
 
 @router.get("/me")
-def get_me(user: Annotated[User, Depends(current_user)], response: Response) -> Me:
-    return me_response(user, response)
+def get_me(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+    response: Response,
+) -> Me:
+    return me_response(session, user, response)
 
 
 @router.patch("/me")
@@ -63,4 +76,4 @@ def patch_me(
     for field in update.model_fields_set:
         setattr(user, field, getattr(update, field))
     session.commit()
-    return me_response(user, response)
+    return me_response(session, user, response)

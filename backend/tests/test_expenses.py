@@ -14,7 +14,16 @@ import app.expenses as expenses_module
 from app.auth import JwksCache, get_jwks
 from app.db import SessionLocal, engine
 from app.main import app
-from app.models import Expense, ExpenseShare, Group, GroupMember, Invite, User
+from app.models import (
+    BankAccount,
+    Expense,
+    ExpenseShare,
+    Group,
+    GroupMember,
+    Invite,
+    Settlement,
+    User,
+)
 from app.money import MAX_AMOUNT_CENTS
 from app.settings import settings
 from tests.test_groups import add_member, create_group, user_id
@@ -492,6 +501,8 @@ def remove_users_and_their_groups(*user_ids) -> None:
             select(GroupMember.group_id).where(GroupMember.user_id.in_(user_ids))
         ).all()
         session.execute(delete(Invite).where(Invite.group_id.in_(gids)))
+        session.execute(delete(Settlement).where(Settlement.group_id.in_(gids)))
+        session.execute(delete(BankAccount).where(BankAccount.user_id.in_(user_ids)))
         session.execute(delete(Expense).where(Expense.group_id.in_(gids)))  # shares cascade
         session.execute(delete(GroupMember).where(GroupMember.group_id.in_(gids)))
         session.execute(delete(Group).where(Group.id.in_(gids)))

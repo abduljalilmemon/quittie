@@ -3,7 +3,7 @@
 The HTTP API between the web app (`frontend/`) and the backend (`backend/`, FastAPI). Issue #13.
 Money rules: [money-rules.md](money-rules.md). GiroCode, PayPal.me and IBAN privacy: [girocode.md](girocode.md).
 
-Status: **draft for review**. Built so far: `GET /health`, `GET`/`PATCH /me`, groups, invites, expenses, balances, transfers and `GET /dashboard`. Not yet: the bank account, `DELETE /me` and settle-up. Change this file in the same PR as the endpoint.
+Status: **draft for review**. Built so far: every endpoint in this file. Change this file in the same PR as the endpoint.
 
 ## Conventions
 
@@ -32,7 +32,7 @@ Every error has the same shape. `fields` is only there for 422 and maps a field 
 | 409 | `conflict` | The action clashes with the current state (details per endpoint) |
 | 422 | `validation_error` | Bad input. Needs a custom handler: FastAPI's default 422 has another shape |
 | 500 | `internal_error` | Bug. The message never contains input data (no IBANs, names, emails) |
-| 503 | `service_unavailable` | Login can't be checked right now: the Supabase signing keys can't be fetched and none are cached. Try again later; don't log the user out |
+| 503 | `service_unavailable` | Login can't be checked right now: the Supabase signing keys can't be fetched and none are cached. Try again later; don't log the user out. Also `DELETE /me` when Supabase can't delete the login |
 
 Endpoint-specific codes are listed with each endpoint.
 
@@ -93,12 +93,13 @@ Errors: 422 `fields.iban` ("IBAN checksum is wrong"), `fields.account_holder`, `
 
 Caller: the user. Body `{ "confirm": "DELETE" }`. Returns 204.
 
-- Deletes immediately: email, name, PayPal.me name, bank account, and the Supabase auth user (backend uses the service role key).
+- Deletes immediately: email, name, PayPal.me name, bank account, and the Supabase auth user (the backend uses the Supabase secret key, `SUPABASE_SECRET_KEY`).
+- The Supabase login is deleted first, then our data. If Supabase fails, nothing changes and the answer is 503; try again later. If the login is already gone there, the delete goes on, so a retry after a failure finishes it.
 - Keeps balances unchanged ([money-rules.md](money-rules.md) §5): the user row stays with no personal data, shown everywhere as `{"id": "…", "name": "Deleted user", "deleted": true}`.
 - A deleted user **stays a member** of their groups, for balances, transfers and settlements. The other side can still record a settlement with them (e.g. paid in cash). Payment details for them are always `null`.
 - Allowed with open balances (GDPR erasure). The frontend warns first if any group balance isn't 0.
 
-Errors: 422 if `confirm` is missing. After this the token is invalid (401).
+Errors: 422 `fields.confirm` if `confirm` isn't `"DELETE"`, 503 (see above). After this the token is invalid (401).
 
 ## Dashboard
 
@@ -284,7 +285,7 @@ POST { "from_user_id": "a91c…", "to_user_id": "7d0f…", "amount_cents": 4250,
 ```
 
 `method`: `"girocode"`, `"paypal"`, `"cash"` or `"other"`. Any amount from 1 to 99,999,999,999 is allowed (paying more than you owe just turns the balance around).
-Errors: 403 (caller is neither side), 422 (same user twice, not members, amount).
+Errors: 403 `forbidden` (caller is neither side), 404, 422 (same user twice, not members, amount).
 
 ### `GET /groups/{group_id}/settlements` and `DELETE /groups/{group_id}/settlements/{settlement_id}`
 

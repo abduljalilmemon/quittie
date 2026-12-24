@@ -14,7 +14,13 @@ from app.logs import redact
 
 logger = logging.getLogger(__name__)
 
-CODES = {401: "not_authenticated", 404: "not_found", 405: "method_not_allowed", 409: "conflict"}
+CODES = {
+    401: "not_authenticated",
+    403: "forbidden",
+    404: "not_found",
+    405: "method_not_allowed",
+    409: "conflict",
+}
 
 
 class ApiError(Exception):
@@ -37,6 +43,14 @@ def not_authenticated() -> ApiError:
 def not_found() -> ApiError:
     """The same 404 for unknown ids and for things in a group you're not in."""
     return ApiError(404, "not_found", "Not found.")
+
+
+def forbidden(message: str = "You can't do this.", code: str = "forbidden") -> ApiError:
+    return ApiError(403, code, message)
+
+
+def service_unavailable(message: str) -> ApiError:
+    return ApiError(503, "service_unavailable", message)
 
 
 def invalid(fields: dict[str, str], code: str = "validation_error") -> ApiError:

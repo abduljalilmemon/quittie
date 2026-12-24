@@ -12,7 +12,7 @@ uv run alembic upgrade head               # apply migrations (installs Python 3.
 uv run uvicorn app.main:app --reload      # API on http://localhost:8000, try /health and /docs
 ```
 
-Settings come from environment variables (see `app/settings.py`). The defaults match `docker-compose.yml`, so `.env` is optional locally. Copy `.env.example` to `.env` to change them.
+Settings come from environment variables (see `app/settings.py`). The defaults match `docker-compose.yml`, so `.env` is optional locally. Copy `.env.example` to `.env` to change them. `SUPABASE_SECRET_KEY` is only needed for `DELETE /me`; without it everything else works. It's a server secret: set it in the hosting's secrets, never in a file in git or in the web app.
 
 ## Check before you push
 
@@ -40,6 +40,12 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/logs.py` | Hides invite tokens in logged paths, also in uvicorn's access log |
 | `app/expenses.py` | Expenses: create, list (paged), replace, delete. Shares come from `app/money.py` |
 | `app/balances.py` | Group balances, suggested transfers (`app/debts.py`) and `GET /dashboard` |
+| `app/bank_account.py` | `PUT`/`DELETE /me/bank-account` (IBAN checked, never logged) |
+| `app/settlements.py` | Settlements: record, list (paged), delete |
+| `app/payment_details.py` | GiroCode and PayPal.me link for someone you owe (`app/payments/`) |
+| `app/delete_account.py` | `DELETE /me`: Supabase login first, then our personal data |
+| `app/supabase_admin.py` | The one Supabase admin call (needs `SUPABASE_SECRET_KEY`) |
+| `app/paging.py` | Cursors for paged lists |
 | `app/schemas.py` | Response shapes several endpoints share (a person, a group reference, UTC times) |
 | `app/payments/` | GiroCode payload and QR image, PayPal.me link (`area:platform`) |
 | `migrations/` | Alembic migrations. New one: `uv run alembic revision --autogenerate -m "..."` |

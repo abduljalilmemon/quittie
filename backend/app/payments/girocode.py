@@ -17,6 +17,8 @@ MAX_PAYLOAD_BYTES = 331
 _IBAN_FORMAT = re.compile(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}")
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]+")
 _PAYPAL_USERNAME = re.compile(r"[A-Za-z0-9]{1,64}")
+# Bank (4 letters), country (2 letters), location (2), optional branch (3): 8 or 11.
+_BIC_FORMAT = re.compile(r"[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?")
 
 
 class GiroCodeError(ValueError):
@@ -49,6 +51,14 @@ def normalize_iban(iban: str) -> str:
     return value
 
 
+def normalize_bic(bic: str) -> str:
+    """Strip and uppercase; 8 or 11 characters (docs/girocode.md, field 5)."""
+    value = bic.strip().upper()
+    if not _BIC_FORMAT.fullmatch(value):
+        raise GiroCodeError("BIC must be 8 or 11 letters and digits")
+    return value
+
+
 def _clean_text(text: str) -> str:
     """Replace line breaks and other control characters with a space."""
     return " ".join(_CONTROL_CHARS.sub(" ", text).split())
@@ -61,21 +71,26 @@ def _join(fields: list[str]) -> str:
     return "\n".join(fields)
 
 
-def build_epc_payload(name: str, iban: str, amount_cents: int, reference: str = "") -> str:
+def build_epc_payload(
+    name: str, iban: str, amount_cents: int, reference: str = "", bic: str | None = None
+) -> str:
     """Build the text for a GiroCode (EPC QR, version 002, UTF-8, SEPA credit transfer).
+
+    The BIC is optional in version 002; line 5 stays empty without one.
 
     Name is cut to 70 characters and reference to 140. If the payload is still over
     331 bytes, the reference is shortened first, then the name.
     """
     amount = "EUR" + format_amount(amount_cents)
     iban = normalize_iban(iban)
+    bic = normalize_bic(bic) if bic else ""
     name = _clean_text(name)[:MAX_NAME_CHARS]
     if not name:
         raise GiroCodeError("name is required")
     reference = _clean_text(reference)[:MAX_REFERENCE_CHARS]
 
     while True:
-        payload = _join(["BCD", "002", "1", "SCT", "", name, iban, amount, "", "", reference])
+        payload = _join(["BCD", "002", "1", "SCT", bic, name, iban, amount, "", "", reference])
         if len(payload.encode("utf-8")) <= MAX_PAYLOAD_BYTES:
             return payload
         # Slicing a str cuts whole characters, never half a UTF-8 sequence.

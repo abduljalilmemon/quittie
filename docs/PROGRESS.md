@@ -34,6 +34,7 @@ Last updated: 23 Dec 2026
 | PR | What |
 | --- | --- |
 | [#59](https://github.com/abduljalilmemon/quittie/pull/59) | Expenses (equal and exact splits, paged lists), group balances, suggested transfers and `GET /dashboard` (#23, #28) |
+| [#60](https://github.com/abduljalilmemon/quittie/pull/60) | Bank account, settlements (counted in every balance), payment details with GiroCode and PayPal.me, `DELETE /me` (#18; part of #26, #29). Builds on #59 |
 
 ## Next up
 

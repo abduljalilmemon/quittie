@@ -38,6 +38,7 @@ def test_valid_token_creates_the_user(client, db):
         "name": "Sara",
         "email": "sara@example.com",
         "paypal_me": None,
+        "bank_account": None,
     }
     assert response.headers["cache-control"] == "no-store"
     assert db.get(User, uuid.UUID(sub)).name == "Sara"

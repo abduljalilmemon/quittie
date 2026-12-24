@@ -20,8 +20,8 @@ from app.auth import current_user
 from app.db import get_session
 from app.errors import not_found
 from app.me import Name
-from app.models import Expense, ExpenseShare, Group, GroupMember, User
-from app.money import ExpenseLine, balances
+from app.models import Expense, ExpenseShare, Group, GroupMember, Settlement, User
+from app.money import ExpenseLine, Payment, balances
 from app.schemas import Person, UtcDatetime
 
 router = APIRouter()
@@ -129,12 +129,13 @@ class GroupMoney:
 
 
 def group_money(session: Session, group_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, GroupMoney]:
-    """Members and balances of these groups, in two queries.
+    """Members and balances of these groups, in three queries.
 
-    Others may write between the two (each statement sees the data as of its own start),
-    so: each expense and its shares come from one statement, and members are read after
-    the expenses. Members never leave a group, so that later read always holds everyone
-    the expenses name. A newer expense is simply not counted yet.
+    Others may write between them (each statement sees the data as of its own start),
+    so: each expense and its shares come from one statement, and members are read last.
+    Members never leave a group, so that later read always holds everyone the expenses
+    and settlements name. Each expense and each settlement sums to 0 on its own, so a
+    newer one that isn't counted yet never breaks the sum.
     """
     if not group_ids:
         return {}
@@ -158,6 +159,17 @@ def group_money(session: Session, group_ids: Collection[uuid.UUID]) -> dict[uuid
     for expense_id, (group_id, paid_by, amount) in expenses.items():
         lines[group_id].append(ExpenseLine(paid_by, amount, shares[expense_id]))
 
+    payments: dict[uuid.UUID, list[Payment]] = defaultdict(list)
+    for group_id, from_id, to_id, amount in session.execute(
+        select(
+            Settlement.group_id,
+            Settlement.from_user_id,
+            Settlement.to_user_id,
+            Settlement.amount_cents,
+        ).where(Settlement.group_id.in_(group_ids))
+    ):
+        payments[group_id].append(Payment(from_id, to_id, amount))
+
     members: dict[uuid.UUID, list[MemberRow]] = defaultdict(list)
     for group_id, user_id, name, deleted_at in session.execute(
         select(GroupMember.group_id, User.id, User.name, User.deleted_at)
@@ -166,10 +178,9 @@ def group_money(session: Session, group_ids: Collection[uuid.UUID]) -> dict[uuid
     ):
         members[group_id].append(MemberRow(user_id, name, deleted_at is not None))
 
-    # Settlements are added here once their table exists (settle-up PR).
     return {
         gid: GroupMoney(
-            members[gid], balances((m.id for m in members[gid]), lines[gid], payments=[])
+            members[gid], balances((m.id for m in members[gid]), lines[gid], payments[gid])
         )
         for gid in group_ids
     }
@@ -192,7 +203,7 @@ def group_detail(session: Session, group: Group, user: User) -> GroupDetail:
 
 
 def your_groups(session: Session, user: User) -> tuple[list[Group], dict[uuid.UUID, GroupMoney]]:
-    """Your groups, newest first, with their members and balances: three queries in all."""
+    """Your groups, newest first, with their members and balances: four queries in all."""
     groups = session.scalars(
         select(Group)
         .join(GroupMember, GroupMember.group_id == Group.id)

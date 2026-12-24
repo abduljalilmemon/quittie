@@ -62,7 +62,7 @@ Every task below is a GitHub issue in the matching milestone. Tick it here when 
 ### Week 2: Groups (11 – 17 Jan)
 
 - [ ] **Frontend:** create group, invite link, group list
-- [ ] **Backend:** users, groups, invites API + tests
+- [x] **Backend:** users, groups, invites API + tests
 - [ ] **Platform:** staging deploy (backend + web app), Sentry error tracking (backend live on Render since 24 Dec; web app not connected yet)
 - [ ] **Platform:** GiroCode prototype; test the web app on a real iPhone
 

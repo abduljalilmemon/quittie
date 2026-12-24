@@ -32,6 +32,7 @@ Last updated: 24 Dec 2026
 | 24 Dec 2026 | [#59](https://github.com/abduljalilmemon/quittie/pull/59) | Expenses (equal and exact splits, paged lists), group balances, suggested transfers and `GET /dashboard` (#23, #28) |
 | 24 Dec 2026 | [#57](https://github.com/abduljalilmemon/quittie/pull/57) | Web app (Shaheryar): Supabase login, profile from `GET`/`PATCH /me`, API status |
 | 24 Dec 2026 | [#58](https://github.com/abduljalilmemon/quittie/pull/58) | Web app (Shaheryar): groups from the API (create, rename, balances), invite links and the join page |
+| 24 Dec 2026 | [#60](https://github.com/abduljalilmemon/quittie/pull/60) | Bank account, settlements (counted in every balance), payment details with GiroCode and PayPal.me, `DELETE /me` (#18; part of #26, #29) |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
@@ -39,7 +40,6 @@ Last updated: 24 Dec 2026
 
 | PR | What |
 | --- | --- |
-| [#60](https://github.com/abduljalilmemon/quittie/pull/60) | Bank account, settlements (counted in every balance), payment details with GiroCode and PayPal.me, `DELETE /me` (#18; part of #26, #29) |
 | [#61](https://github.com/abduljalilmemon/quittie/pull/61) | Docs: new README, hosting decision and the real Render setup in `deployment.md` |
 
 ## Next up

@@ -1,0 +1,239 @@
+"""Groups: GET/POST /groups, GET/PATCH /groups/{group_id} (docs/api.md, "Groups").
+
+Balances are computed from the expenses in the database with app.money.balances, for
+all requested groups at once: a fixed number of queries, however many groups there are.
+"""
+
+import uuid
+from collections import defaultdict
+from collections.abc import Collection
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Annotated
+
+import emoji
+from fastapi import APIRouter, Depends, status
+from pydantic import AfterValidator, BaseModel, ConfigDict, field_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth import current_user
+from app.db import get_session
+from app.errors import ApiError
+from app.me import Name
+from app.models import Expense, ExpenseShare, Group, GroupMember, User
+from app.money import ExpenseLine, balances
+
+router = APIRouter()
+
+DEFAULT_EMOJI = "👥"
+
+
+def one_emoji(value: str) -> str:
+    # The column holds 16 characters; the longest emoji (ZWJ sequences) need 10.
+    if len(value) > 16 or not emoji.is_emoji(value):
+        raise ValueError("Pick one emoji.")
+    return value
+
+
+Emoji = Annotated[str, AfterValidator(one_emoji)]
+UtcDatetime = Annotated[datetime, AfterValidator(lambda value: value.astimezone(UTC))]
+
+
+class Member(BaseModel):
+    id: uuid.UUID
+    name: str
+    balance_cents: int
+    deleted: bool
+
+
+class GroupDetail(BaseModel):
+    id: uuid.UUID
+    name: str
+    emoji: str
+    created_at: UtcDatetime
+    members: list[Member]
+    your_balance_cents: int
+
+
+class GroupSummary(BaseModel):
+    id: uuid.UUID
+    name: str
+    emoji: str
+    member_count: int
+    your_balance_cents: int
+
+
+class GroupList(BaseModel):
+    items: list[GroupSummary]
+
+
+class GroupCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name
+    emoji: Emoji = DEFAULT_EMOJI
+
+
+class GroupUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name | None = None
+    emoji: Emoji | None = None
+
+    @field_validator("name", "emoji", mode="before")
+    @classmethod
+    def not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("Can't be empty.")
+        return value
+
+
+def group_not_found() -> ApiError:
+    return ApiError(404, "not_found", "Group not found.")
+
+
+def member_group(session: Session, group_id: str, user: User) -> Group:
+    """The group, if the user is a member. Unknown, malformed and not-yours are the same 404."""
+    try:
+        gid = uuid.UUID(group_id)
+    except ValueError:
+        raise group_not_found() from None
+    group = session.scalar(
+        select(Group)
+        .join(GroupMember, GroupMember.group_id == Group.id)
+        .where(Group.id == gid, GroupMember.user_id == user.id)
+    )
+    if group is None:
+        raise group_not_found()
+    return group
+
+
+@dataclass(frozen=True)
+class MemberRow:
+    id: uuid.UUID
+    name: str
+    deleted: bool
+
+
+@dataclass(frozen=True)
+class GroupMoney:
+    members: list[MemberRow]
+    balances: dict[uuid.UUID, int]  # member id -> cents, sums to 0
+
+
+def group_money(session: Session, group_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, GroupMoney]:
+    """Members and balances of these groups, in three queries."""
+    if not group_ids:
+        return {}
+    members: dict[uuid.UUID, list[MemberRow]] = defaultdict(list)
+    for group_id, user_id, name, deleted_at in session.execute(
+        select(GroupMember.group_id, User.id, User.name, User.deleted_at)
+        .join(User, User.id == GroupMember.user_id)
+        .where(GroupMember.group_id.in_(group_ids))
+    ):
+        members[group_id].append(MemberRow(user_id, name, deleted_at is not None))
+
+    shares: dict[uuid.UUID, dict[uuid.UUID, int]] = defaultdict(dict)
+    for expense_id, user_id, cents in session.execute(
+        select(ExpenseShare.expense_id, ExpenseShare.user_id, ExpenseShare.amount_cents).where(
+            ExpenseShare.group_id.in_(group_ids)
+        )
+    ):
+        shares[expense_id][user_id] = cents
+
+    lines: dict[uuid.UUID, list[ExpenseLine]] = defaultdict(list)
+    for expense_id, group_id, paid_by, amount in session.execute(
+        select(Expense.id, Expense.group_id, Expense.paid_by_id, Expense.amount_cents).where(
+            Expense.group_id.in_(group_ids)
+        )
+    ):
+        lines[group_id].append(ExpenseLine(paid_by, amount, shares[expense_id]))
+
+    # Settlements are added here once their table exists (settle-up PR).
+    return {
+        gid: GroupMoney(
+            members[gid], balances((m.id for m in members[gid]), lines[gid], payments=[])
+        )
+        for gid in group_ids
+    }
+
+
+def group_detail(session: Session, group: Group, user: User) -> GroupDetail:
+    money = group_money(session, [group.id])[group.id]
+    members = sorted(money.members, key=lambda m: (m.name.casefold(), str(m.id)))
+    return GroupDetail(
+        id=group.id,
+        name=group.name,
+        emoji=group.emoji,
+        created_at=group.created_at,
+        members=[
+            Member(id=m.id, name=m.name, balance_cents=money.balances[m.id], deleted=m.deleted)
+            for m in members
+        ],
+        your_balance_cents=money.balances[user.id],
+    )
+
+
+@router.get("/groups")
+def list_groups(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> GroupList:
+    groups = session.scalars(
+        select(Group)
+        .join(GroupMember, GroupMember.group_id == Group.id)
+        .where(GroupMember.user_id == user.id)
+        .order_by(Group.created_at.desc(), Group.id.desc())
+    ).all()
+    money = group_money(session, [g.id for g in groups])
+    return GroupList(
+        items=[
+            GroupSummary(
+                id=g.id,
+                name=g.name,
+                emoji=g.emoji,
+                member_count=len(money[g.id].members),
+                your_balance_cents=money[g.id].balances[user.id],
+            )
+            for g in groups
+        ]
+    )
+
+
+@router.post("/groups", status_code=status.HTTP_201_CREATED)
+def create_group(
+    body: GroupCreate,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> GroupDetail:
+    # One transaction: if adding the first member fails, the group isn't kept either.
+    group = Group(id=uuid.uuid4(), name=body.name, emoji=body.emoji)
+    session.add(group)
+    session.flush()
+    session.add(GroupMember(group_id=group.id, user_id=user.id))
+    session.commit()
+    return group_detail(session, group, user)
+
+
+@router.get("/groups/{group_id}")
+def get_group(
+    group_id: str,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> GroupDetail:
+    return group_detail(session, member_group(session, group_id, user), user)
+
+
+@router.patch("/groups/{group_id}")
+def patch_group(
+    group_id: str,
+    body: GroupUpdate,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> GroupDetail:
+    group = member_group(session, group_id, user)
+    for field in body.model_fields_set:
+        setattr(group, field, getattr(body, field))
+    session.commit()
+    return group_detail(session, group, user)

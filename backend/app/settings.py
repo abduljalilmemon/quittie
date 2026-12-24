@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     # against its public keys (JWKS); no Supabase secret is needed. Empty: every request 500s.
     supabase_url: str = ""
 
+    # Address of the web app; invite links point to {web_app_url}/join/{token}.
+    web_app_url: str = "http://localhost:3000"
+
     # Web origins allowed to call the API from a browser (CORS), comma-separated.
     # The default is the Next.js dev server (frontend/, `npm run dev`).
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]

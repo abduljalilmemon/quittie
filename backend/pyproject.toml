@@ -5,6 +5,7 @@ description = "Quittie API"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
+    "emoji>=2.14",
     "fastapi>=0.115",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.7",

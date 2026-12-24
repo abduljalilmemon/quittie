@@ -35,6 +35,9 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/auth.py` | Checks Supabase access tokens against the project's public keys, creates the user |
 | `app/errors.py` | The shared error format from docs/api.md |
 | `app/me.py` | `GET /me` and `PATCH /me` |
+| `app/groups.py` | `GET`/`POST /groups`, `GET`/`PATCH /groups/{id}`, balances from the expenses |
+| `app/invites.py` | Invite links: create, preview (no login), accept |
+| `app/logs.py` | Hides invite tokens in logged paths, also in uvicorn's access log |
 | `app/payments/` | GiroCode payload and QR image, PayPal.me link (`area:platform`) |
 | `migrations/` | Alembic migrations. New one: `uv run alembic revision --autogenerate -m "..."` |
 | `scripts/make_girocode.py` | Makes a GiroCode PNG to scan with a banking app: `uv run python -m scripts.make_girocode`. Output in `girocodes/` (git-ignored, contains an IBAN: delete after use) |

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { formatCents } from "@/lib/money";
@@ -21,14 +23,19 @@ export function GroupList({ groups }: { groups: GroupSummary[] }) {
   return (
     <Card
       title="Your groups"
-      action={<span className="text-xs text-muted">{groups.length} groups</span>}
+      action={
+        <Link href="/groups" className="text-xs font-semibold text-accent hover:underline">
+          View all
+        </Link>
+      }
     >
       <ul className="space-y-2">
         {groups.map((g) => (
-          <li
-            key={g.id}
-            className="flex items-center gap-3 rounded-xl border border-transparent bg-white/[0.03] p-3 transition-colors hover:border-line hover:bg-cyan-300/5"
-          >
+          <li key={g.id}>
+            <Link
+              href={`/groups/${g.id}`}
+              className="flex items-center gap-3 rounded-xl border border-transparent bg-white/[0.03] p-3 transition-colors hover:border-line hover:bg-cyan-300/5"
+            >
             <span
               aria-hidden
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-ocean-950/40 text-lg"
@@ -40,6 +47,7 @@ export function GroupList({ groups }: { groups: GroupSummary[] }) {
               <span className="text-xs text-muted">{g.memberCount} members</span>
             </span>
             <BalanceText cents={g.yourBalanceCents} />
+            </Link>
           </li>
         ))}
       </ul>

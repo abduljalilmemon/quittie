@@ -2,6 +2,8 @@
 
 The Quittie API: FastAPI (Python 3.12) with PostgreSQL. Owner: `area:backend`.
 
+Live on Render (database on Neon): https://quittie.onrender.com/health. Setup and settings: [docs/deployment.md](../docs/deployment.md).
+
 ## Run locally
 
 Needs [uv](https://docs.astral.sh/uv/) and Docker. From `backend/`:
@@ -29,7 +31,7 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/main.py` | FastAPI app and `GET /health` |
 | `app/settings.py` | Settings from env vars (pydantic-settings) |
 | `app/db.py` | SQLAlchemy engine, session, `Base` for models |
-| `app/models.py` | Database tables (users, groups, members, invites, expenses, shares) |
+| `app/models.py` | Database tables (users, groups, members, invites, expenses, shares, bank accounts, settlements) |
 | `app/money.py` | Money limits, equal and exact splits, balances (pure functions, see docs/money-rules.md) |
 | `app/debts.py` | Debt simplification: fewest transfers to settle a group (pure function) |
 | `app/auth.py` | Checks Supabase access tokens against the project's public keys, creates the user |

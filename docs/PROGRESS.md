@@ -8,6 +8,9 @@ Last updated: 24 Dec 2026
 
 **Week 0: Holidays** (21 Dec 2026 – 3 Jan 2027): repo foundation and kickoff prep.
 
+- **The backend is live since 24 Dec 2026** on Render with its database on Neon: https://quittie.onrender.com/health (sleeps after 15 quiet minutes, then takes about a minute to wake up).
+- **The web app (https://quittie.vercel.app) and the backend are not connected yet.** The web app still shows demo data.
+
 ## Done
 
 | Date | PR | What |
@@ -27,6 +30,8 @@ Last updated: 24 Dec 2026
 | 23 Dec 2026 | [#51](https://github.com/abduljalilmemon/quittie/pull/51) | Docs: API contract in `docs/api.md` (#13), owners and Supabase Auth decisions, PR size rule. Replaces #50 |
 | 24 Dec 2026 | [#56](https://github.com/abduljalilmemon/quittie/pull/56) | Groups and invite links: groups with balances, invites (create, preview without login, accept). Part of #18 |
 | 24 Dec 2026 | [#59](https://github.com/abduljalilmemon/quittie/pull/59) | Expenses (equal and exact splits, paged lists), group balances, suggested transfers and `GET /dashboard` (#23, #28) |
+| 24 Dec 2026 | [#57](https://github.com/abduljalilmemon/quittie/pull/57) | Web app (Shaheryar): Supabase login, profile from `GET`/`PATCH /me`, API status |
+| 24 Dec 2026 | [#58](https://github.com/abduljalilmemon/quittie/pull/58) | Web app (Shaheryar): groups from the API (create, rename, balances), invite links and the join page |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
@@ -35,6 +40,7 @@ Last updated: 24 Dec 2026
 | PR | What |
 | --- | --- |
 | [#60](https://github.com/abduljalilmemon/quittie/pull/60) | Bank account, settlements (counted in every balance), payment details with GiroCode and PayPal.me, `DELETE /me` (#18; part of #26, #29) |
+| [#61](https://github.com/abduljalilmemon/quittie/pull/61) | Docs: new README, hosting decision and the real Render setup in `deployment.md` |
 
 ## Next up
 
@@ -45,13 +51,16 @@ Last updated: 24 Dec 2026
 - [x] Owners decided (23 Dec)
 - [x] Auth decided: Supabase Auth (23 Dec)
 - [ ] Project board (To do, In progress, Done) with all issues
-- [ ] Staging deploy, following [deployment.md](deployment.md)
+- [x] Backend live on Render, database on Neon (24 Dec, [deployment.md](deployment.md))
+- [ ] Connect the web app to the backend: `NEXT_PUBLIC_API_URL` on Vercel, `CORS_ORIGINS` and `WEB_APP_URL` on Render
+- [ ] Before the beta: our own email sender for Supabase, the same Postgres version locally, in CI and on Neon, a backup plan ([deployment.md](deployment.md#open-points-before-the-beta-31-jan))
 - [ ] Ask for the bank account holder's name, not a nickname (Verification of Payee): [#40](https://github.com/abduljalilmemon/quittie/issues/40)
 - [ ] GiroCode in a banking app with reference text and umlauts, and the web app on a real iPhone: [#21](https://github.com/abduljalilmemon/quittie/issues/21)
 
 ## Blockers / decisions
 
-- **Decided, 24 Dec 2026: saved bank details and PayPal.me names are visible to members of your groups** (#60). Payment details still only show when you owe someone, but any member can create such a debt, so that is not a protection. The web app says so before saving (`docs/api.md`, `docs/girocode.md` §3).
+- **Decided, 24 Dec 2026: €0 hosting.** Backend on Render free (Frankfurt), database on Neon free (Frankfurt, Postgres 18), login with Supabase Auth, web app on Vercel (Shaheryar's account). Fly.io (paid, about $5–7/month) is looked at again in February. Details: [deployment.md](deployment.md).
+- **Decided, 24 Dec 2026: saved bank details and PayPal.me names are visible to members of your groups** (#60). Payment details still only show when you owe someone, but any member can create such a debt, so that is not a protection. The web app must say so before saving (`docs/api.md`, `docs/girocode.md` §3).
 - **Decided, 23 Dec 2026: owners.** Web frontend (`frontend/`): Shaheryar, and only he edits it. Backend, payments, platform and AI: Jay. Mobile app: Danish (Expo, Android first, `mobile/`, label `area:mobile`), separate from the web beta and not needed for 31 January.
 - **Decided, 23 Dec 2026: Supabase Auth.** The web app signs in with Supabase; the backend checks the token (see `docs/api.md`, #51).
 - **Decided, 21 Dec 2026: the web beta is the Next.js app in `frontend/`.** Owner: Shaheryar, and nobody else edits `frontend/`. The Expo `app/` is removed (#39), so no screen is built twice. A mobile app comes later, as a separate project; the Apple developer account (€99/year) is only needed then.

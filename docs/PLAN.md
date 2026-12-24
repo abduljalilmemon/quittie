@@ -36,8 +36,8 @@ Each owner writes their own code, tests and a short write-up in `docs/`. Help wi
 - [x] Web version for the beta: **Next.js in `frontend/`** (decided 21 Dec 2026; the Expo app was dropped). A mobile app comes later, separately; Apple developer account ($99/year) only then
 - [x] Auth: **Supabase Auth** (decided 23 Dec 2026)
 - [x] Hosting: **€0** (decided 24 Dec 2026): backend on Render, database on Neon (both Frankfurt), web app on Vercel. Fly.io (paid) is looked at again in February. See [deployment.md](deployment.md)
-- [ ] Money rules: integer cents; leftover cents of an uneven split go to members in a fixed order (by member id)
-- [ ] API contract: list main endpoints in `docs/api.md`
+- [x] Money rules: integer cents; leftover cents of an uneven split go to members in a fixed order (by member id)
+- [x] API contract: list main endpoints in `docs/api.md`
 - [ ] Check the BTU exam calendar; move dates if exams start before 15 Feb
 
 ## Week by week
@@ -54,9 +54,9 @@ Every task below is a GitHub issue in the matching milestone. Tick it here when 
 
 - [ ] **Frontend:** Next.js app works in phone browsers, navigation, login screen
 - [x] **Backend:** FastAPI skeleton, Postgres, first data model and migration
-- [ ] **Backend:** API contract in `docs/api.md`
+- [x] **Backend:** API contract in `docs/api.md`
 - [ ] **Platform:** branch protection on `main`, project board
-- [ ] **Platform:** money rules in `docs/money-rules.md`
+- [x] **Platform:** money rules in `docs/money-rules.md`
 - [x] **Platform:** CI runs lint and tests for both `frontend/` and `backend/`
 
 ### Week 2: Groups (11 – 17 Jan)

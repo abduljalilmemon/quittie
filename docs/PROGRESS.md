@@ -25,6 +25,7 @@ Last updated: 23 Dec 2026
 | 22 Dec 2026 | [#41](https://github.com/abduljalilmemon/quittie/pull/41) | GiroCode QR image (PNG/SVG) and a test script; read correctly by the Sparkasse app |
 | 23 Dec 2026 | [#55](https://github.com/abduljalilmemon/quittie/pull/55) | Backend foundation: models and migrations, splits and balances, debt simplification, Supabase login, `GET`/`PATCH /me` (#12, #24; part of #18, #23, #28). Replaces #52, #53, #54 |
 | 23 Dec 2026 | [#51](https://github.com/abduljalilmemon/quittie/pull/51) | Docs: API contract in `docs/api.md` (#13), owners and Supabase Auth decisions, PR size rule. Replaces #50 |
+| 24 Dec 2026 | [#56](https://github.com/abduljalilmemon/quittie/pull/56) | Groups and invite links: groups with balances, invites (create, preview without login, accept). Part of #18 |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
@@ -32,7 +33,7 @@ Last updated: 23 Dec 2026
 
 | PR | What |
 | --- | --- |
-| [#56](https://github.com/abduljalilmemon/quittie/pull/56) | Groups and invite links: `GET`/`POST /groups`, `GET`/`PATCH /groups/{id}` with balances, invites (create, preview without login, accept). Part of #18 |
+| [#59](https://github.com/abduljalilmemon/quittie/pull/59) | Expenses (equal and exact splits, paged lists), group balances, suggested transfers and `GET /dashboard` (#23, #28) |
 
 ## Next up
 

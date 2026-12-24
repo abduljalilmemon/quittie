@@ -38,6 +38,9 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/groups.py` | `GET`/`POST /groups`, `GET`/`PATCH /groups/{id}`, balances from the expenses |
 | `app/invites.py` | Invite links: create, preview (no login), accept |
 | `app/logs.py` | Hides invite tokens in logged paths, also in uvicorn's access log |
+| `app/expenses.py` | Expenses: create, list (paged), replace, delete. Shares come from `app/money.py` |
+| `app/balances.py` | Group balances, suggested transfers (`app/debts.py`) and `GET /dashboard` |
+| `app/schemas.py` | Response shapes several endpoints share (a person, a group reference, UTC times) |
 | `app/payments/` | GiroCode payload and QR image, PayPal.me link (`area:platform`) |
 | `migrations/` | Alembic migrations. New one: `uv run alembic revision --autogenerate -m "..."` |
 | `scripts/make_girocode.py` | Makes a GiroCode PNG to scan with a banking app: `uv run python -m scripts.make_girocode`. Output in `girocodes/` (git-ignored, contains an IBAN: delete after use) |

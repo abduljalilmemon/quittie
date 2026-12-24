@@ -3,7 +3,7 @@
 The HTTP API between the web app (`frontend/`) and the backend (`backend/`, FastAPI). Issue #13.
 Money rules: [money-rules.md](money-rules.md). GiroCode, PayPal.me and IBAN privacy: [girocode.md](girocode.md).
 
-Status: **draft for review**. Built so far: `GET /health`, `GET`/`PATCH /me`, groups (`GET`/`POST /groups`, `GET`/`PATCH /groups/{group_id}`) and invites (all three endpoints). Change this file in the same PR as the endpoint.
+Status: **draft for review**. Built so far: `GET /health`, `GET`/`PATCH /me`, groups, invites, expenses, balances, transfers and `GET /dashboard`. Not yet: the bank account, `DELETE /me` and settle-up. Change this file in the same PR as the endpoint.
 
 ## Conventions
 

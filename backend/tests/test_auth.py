@@ -1,6 +1,5 @@
 """Supabase access tokens, user creation, the error format and /me (docs/api.md)."""
 
-import json
 import logging
 import threading
 import time
@@ -16,51 +15,14 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.exc import DBAPIError
 
 from app.auth import JwksCache, KeysUnavailable, get_jwks, user_for_claims
-from app.db import SessionLocal, get_session
+from app.db import SessionLocal
 from app.errors import install_error_handlers
 from app.main import app
 from app.models import User
 from app.settings import settings
+from tests.tokens import KEY, jwk_set, token
 
-ISSUER = "https://test.supabase.co/auth/v1"
-KEY = ec.generate_private_key(ec.SECP256R1())
 OTHER_KEY = ec.generate_private_key(ec.SECP256R1())
-
-
-def jwk_set(*keys_and_kids) -> dict:
-    keys = []
-    for key, kid in keys_and_kids:
-        jwk = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(key.public_key()))
-        keys.append({**jwk, "kid": kid, "alg": "ES256", "use": "sig"})
-    return {"keys": keys}
-
-
-def token(key=KEY, kid="k1", alg="ES256", **claims) -> str:
-    now = int(time.time())
-    payload = {
-        "sub": claims.pop("sub", str(uuid.uuid4())),
-        "iss": ISSUER,
-        "aud": "authenticated",
-        "role": "authenticated",
-        "email": "sara@example.com",
-        "is_anonymous": False,
-        "user_metadata": {"name": "Sara"},
-        "iat": now,
-        "exp": now + 3600,
-        **claims,
-    }
-    headers = {"kid": kid} if kid else {}
-    return jwt.encode(payload, key, algorithm=alg, headers=headers)
-
-
-@pytest.fixture
-def client(db, monkeypatch):
-    monkeypatch.setattr(settings, "supabase_url", "https://test.supabase.co")
-    jwks = JwksCache(fetch=lambda: jwk_set((KEY, "k1")))
-    app.dependency_overrides[get_jwks] = lambda: jwks
-    app.dependency_overrides[get_session] = lambda: db
-    yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 def get_me(client, tok):

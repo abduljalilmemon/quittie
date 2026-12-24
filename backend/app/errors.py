@@ -10,6 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.logs import redact
+
 logger = logging.getLogger(__name__)
 
 CODES = {401: "not_authenticated", 404: "not_found", 405: "method_not_allowed", 409: "conflict"}
@@ -58,6 +60,9 @@ def install_error_handlers(app: FastAPI) -> None:
             return await call_next(request)
         except Exception as exc:
             logger.error(
-                "Unhandled %s on %s %s", type(exc).__name__, request.method, request.url.path
+                "Unhandled %s on %s %s",
+                type(exc).__name__,
+                request.method,
+                redact(request.url.path),
             )
             return error_response(500, "internal_error", "Something went wrong on our side.")

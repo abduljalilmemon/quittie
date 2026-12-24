@@ -1,5 +1,6 @@
 """Expenses (docs/api.md, "Expenses")."""
 
+import base64
 import random
 import threading
 import uuid
@@ -9,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, event, func, select
 
+import app.expenses as expenses_module
 from app.auth import JwksCache, get_jwks
 from app.db import SessionLocal, engine
 from app.main import app
@@ -131,7 +133,8 @@ def test_currency_eur_is_accepted_and_tomorrow_is_not_too_far(client, db):
 
 
 def bad_bodies(sara, jonas, outsider, gone):
-    in_two_days = (datetime.now(UTC).date() + timedelta(days=2)).isoformat()
+    # 3 days: past the limit everywhere on Earth (see test_tomorrow_is_allowed_in_every_time_zone).
+    in_two_days = (datetime.now(UTC).date() + timedelta(days=3)).isoformat()
     ok = equal(sara, [sara, jonas])
     return [
         ({**ok, "title": ""}, "title", None),
@@ -621,3 +624,44 @@ def test_dates_are_calendar_dates(client, db):
     gid, (sara,) = setup_group(client, db, SARA)
     expense = created(client, SARA, gid, equal(sara, [sara], date="2026-02-28"))
     assert date.fromisoformat(expense["date"]) == date(2026, 2, 28)
+
+
+@pytest.mark.parametrize(
+    ("utc_now", "latest_ok"),
+    [
+        # Berlin, 26 Dec 00:30 local: tomorrow there is 27 Dec.
+        (datetime(2026, 12, 25, 23, 30, tzinfo=UTC), "2026-12-27"),
+        # Kiritimati (UTC+14), 27 Dec 13:00 local: tomorrow there is 28 Dec.
+        (datetime(2026, 12, 26, 23, 0, tzinfo=UTC), "2026-12-28"),
+        # Hawaii (UTC-10), 25 Dec 14:00 local: still 26 Dec at the latest.
+        (datetime(2026, 12, 26, 0, 0, tzinfo=UTC), "2026-12-27"),
+    ],
+)
+def test_tomorrow_is_allowed_in_every_time_zone(client, db, monkeypatch, utc_now, latest_ok):
+    """docs/api.md: not more than 1 day in the future, for wherever the user is."""
+    monkeypatch.setattr(expenses_module, "utc_now", lambda: utc_now)
+    gid, (sara,) = setup_group(client, db, SARA)
+    created(client, SARA, gid, equal(sara, [sara], date=latest_ok))
+    too_far = (date.fromisoformat(latest_ok) + timedelta(days=1)).isoformat()
+    response = post(client, SARA, gid, equal(sara, [sara], date=too_far))
+    assert response.status_code == 422
+    assert list(response.json()["error"]["fields"]) == ["date"]
+
+
+@pytest.mark.parametrize(
+    "cursor",
+    [
+        base64.urlsafe_b64encode(b"[" * 5000).decode(),  # json.loads: RecursionError
+        "A" * 5000,
+        base64.urlsafe_b64encode(b'["2026-12-20", "2026-12-20T10:00:00", "x"]').decode(),
+        base64.urlsafe_b64encode(b'["2026-12-20", "2026-12-20T10:00:00+00:00"]').decode(),
+        base64.urlsafe_b64encode(b'{"a": 1, "b": 2, "c": 3}').decode(),
+        base64.urlsafe_b64encode(b"\xff\xfe").decode(),
+    ],
+)
+def test_crafted_cursors_are_422_not_500(client, db, cursor):
+    gid, _ = setup_group(client, db, SARA)
+    for url in (f"/groups/{gid}/expenses", "/expenses"):
+        response = client.get(url, params={"cursor": cursor}, headers=bearer(SARA))
+        assert response.status_code == 422, response.text
+        assert list(response.json()["error"]["fields"]) == ["cursor"]

@@ -101,9 +101,18 @@ class ExpenseIn(BaseModel):
     @field_validator("date")
     @classmethod
     def not_too_far_ahead(cls, value: date) -> date:
-        if value > datetime.now(UTC).date() + timedelta(days=1):
+        if value > latest_allowed_date():
             raise ValueError("Can't be more than 1 day in the future.")
         return value
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def latest_allowed_date() -> date:
+    """Tomorrow, for the user furthest ahead (UTC+14): the API doesn't know the user's zone."""
+    return (utc_now() + timedelta(hours=14)).date() + timedelta(days=1)
 
 
 class ShareOut(BaseModel):
@@ -205,6 +214,7 @@ def locked_expense(session: Session, group: Group, expense_id: str) -> Expense:
 # --- reading --------------------------------------------------------------------------
 
 NEWEST_FIRST = (Expense.date.desc(), Expense.created_at.desc(), Expense.id.desc())
+MAX_CURSOR_LENGTH = 200  # ours are about 130 characters
 
 
 def encode_cursor(expense: Expense) -> str:
@@ -214,30 +224,42 @@ def encode_cursor(expense: Expense) -> str:
 
 def decode_cursor(cursor: str) -> tuple[date, datetime, uuid.UUID]:
     try:
+        if len(cursor) > MAX_CURSOR_LENGTH:
+            raise ValueError
         raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
         day, created, eid = json.loads(raw)
         when = datetime.fromisoformat(created)
         if when.tzinfo is None:
             raise ValueError
         return date.fromisoformat(day), when, uuid.UUID(eid)
-    except (binascii.Error, ValueError, TypeError, UnicodeDecodeError):
+    except (binascii.Error, ValueError, TypeError, RecursionError):
         raise invalid({"cursor": "Invalid cursor."}) from None
 
 
 def views(session: Session, user: User, rows: Iterable[tuple[Expense, str]]) -> list[ExpenseOut]:
-    """Expenses as in the API, with their shares and people: two queries for any number."""
+    """Expenses as in the API, in the order given: two queries for any number.
+
+    Each expense is read again together with its shares in one statement, so an edit
+    committed meanwhile shows whole (old or new), never the amount of one version with
+    the shares of the other. One deleted meanwhile is left out.
+    """
     rows = list(rows)
     if not rows:
         return []
-    ids = [e.id for e, _ in rows]
+    group_names = {e.id: name for e, name in rows}
+    current: dict[uuid.UUID, Expense] = {}
     shares: dict[uuid.UUID, dict[uuid.UUID, int]] = defaultdict(dict)
-    for expense_id, user_id, cents in session.execute(
-        select(ExpenseShare.expense_id, ExpenseShare.user_id, ExpenseShare.amount_cents)
-        .where(ExpenseShare.expense_id.in_(ids))
-        .order_by(ExpenseShare.expense_id, ExpenseShare.user_id)
+    for expense, user_id, cents in session.execute(
+        select(Expense, ExpenseShare.user_id, ExpenseShare.amount_cents)
+        .join(ExpenseShare, ExpenseShare.expense_id == Expense.id)
+        .where(Expense.id.in_(group_names))
+        .execution_options(populate_existing=True)  # this statement's values, not cached ones
     ):
-        shares[expense_id][user_id] = cents
-    people_ids = {e.paid_by_id for e, _ in rows} | {e.created_by_id for e, _ in rows}
+        current[expense.id] = expense
+        shares[expense.id][user_id] = cents
+    people_ids = {e.paid_by_id for e in current.values()} | {
+        e.created_by_id for e in current.values()
+    }
     people_ids |= {u for s in shares.values() for u in s}
     people = {
         uid: Person(id=uid, name=name, deleted=gone)
@@ -246,13 +268,15 @@ def views(session: Session, user: User, rows: Iterable[tuple[Expense, str]]) -> 
         )
     }
     result = []
-    for expense, group_name in rows:
-        mine = shares[expense.id]
+    for eid in group_names:
+        if (expense := current.get(eid)) is None:
+            continue
+        mine = shares[eid]
         paid = expense.amount_cents if expense.paid_by_id == user.id else 0
         result.append(
             ExpenseOut(
                 id=expense.id,
-                group=GroupRef(id=expense.group_id, name=group_name),
+                group=GroupRef(id=expense.group_id, name=group_names[eid]),
                 title=expense.title,
                 amount_cents=expense.amount_cents,
                 date=expense.date,

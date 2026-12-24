@@ -9,9 +9,6 @@ three values of the last item, so a page never repeats or skips an expense, also
 many share a date or a new one is added between two pages.
 """
 
-import base64
-import binascii
-import json
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable
@@ -29,6 +26,7 @@ from app.errors import invalid, not_found
 from app.groups import member_group
 from app.models import Expense, ExpenseShare, Group, GroupMember, User
 from app.money import MAX_AMOUNT_CENTS, SharesDoNotAddUp, SplitError, split_equal, split_exact
+from app.paging import encode_cursor, parse, timestamp
 from app.schemas import GroupRef, Person, UtcDatetime
 
 router = APIRouter()
@@ -214,26 +212,10 @@ def locked_expense(session: Session, group: Group, expense_id: str) -> Expense:
 # --- reading --------------------------------------------------------------------------
 
 NEWEST_FIRST = (Expense.date.desc(), Expense.created_at.desc(), Expense.id.desc())
-MAX_CURSOR_LENGTH = 200  # ours are about 130 characters
 
 
-def encode_cursor(expense: Expense) -> str:
-    raw = json.dumps([expense.date.isoformat(), expense.created_at.isoformat(), str(expense.id)])
-    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
-
-
-def decode_cursor(cursor: str) -> tuple[date, datetime, uuid.UUID]:
-    try:
-        if len(cursor) > MAX_CURSOR_LENGTH:
-            raise ValueError
-        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
-        day, created, eid = json.loads(raw)
-        when = datetime.fromisoformat(created)
-        if when.tzinfo is None:
-            raise ValueError
-        return date.fromisoformat(day), when, uuid.UUID(eid)
-    except (binascii.Error, ValueError, TypeError, RecursionError):
-        raise invalid({"cursor": "Invalid cursor."}) from None
+def expense_cursor(expense: Expense) -> str:
+    return encode_cursor(expense.date.isoformat(), expense.created_at.isoformat(), str(expense.id))
 
 
 def views(session: Session, user: User, rows: Iterable[tuple[Expense, str]]) -> list[ExpenseOut]:
@@ -303,14 +285,15 @@ def expense_page(
     )
     if cursor is not None:
         query = query.where(
-            tuple_(Expense.date, Expense.created_at, Expense.id) < tuple_(*decode_cursor(cursor))
+            tuple_(Expense.date, Expense.created_at, Expense.id)
+            < tuple_(*parse(cursor, date.fromisoformat, timestamp, uuid.UUID))
         )
     rows = session.execute(query).all()
     more = len(rows) > limit
     rows = rows[:limit]
     return ExpensePage(
         items=views(session, user, rows),
-        next_cursor=encode_cursor(rows[-1][0]) if more else None,
+        next_cursor=expense_cursor(rows[-1][0]) if more else None,
     )
 
 

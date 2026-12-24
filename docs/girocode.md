@@ -108,10 +108,10 @@ Example: `https://paypal.me/maxmustermann/12.34EUR`
 
 An IBAN belongs to a person, so it is **personal data** under the GDPR. A PayPal.me name is too. Rules for Quittie:
 
-- **Why we store it:** only so that group members who owe you money can pay you. Say exactly that on the privacy page. The legal basis is providing the service the user asked for (Art. 6(1)(b) GDPR).
+- **Why we store it:** only so that members of your groups can pay you. Say exactly that on the privacy page. The legal basis is providing the service the user asked for (Art. 6(1)(b) GDPR).
 - **Only the user enters their own IBAN.** Nobody can enter someone else's.
 - **Optional.** Quittie works without an IBAN; there's just no GiroCode for paying you then.
-- **Who sees it:** only members of a group you share, and only on the settle-up screen when they owe you. It is never in group lists, exports or the API response for other screens.
+- **Who sees it:** members of your groups. Anyone who joins with an invite link becomes a member. The app shows it on the settle-up screen when the member owes you, but that is not a protection: any member can add an entry that makes them owe you, so treat it as visible to all members. Before saving, the app shows: "Members of your groups can see this so they can pay you. Anyone who joins with an invite link becomes a member." It is never in group lists, exports or the API response for other screens.
 - **Store as little as possible:** IBAN, optionally BIC, and the name to put on the transfer. No bank name, no balances, no bank login. Ever.
 - **Protect it:** encrypt the column at rest, or at least use a database with encrypted disks. Hosting is in the **EU** (see the staging issue).
 - **Never log it:** no IBANs in server logs, Sentry events, analytics or test fixtures. Configure Sentry to scrub fields named `iban`/`bic`. Tests use the example IBAN above.

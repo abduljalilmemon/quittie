@@ -2,8 +2,8 @@
 
 Members never leave a group in the beta, so foreign keys to group_members let the
 database itself check that payers and participants are members.
-A deleted user keeps their row (and memberships) without personal data.
-Settlements and bank accounts get their tables with the settle-up and bank-account PRs.
+A deleted user keeps their row (and memberships) without personal data; their bank
+account row is deleted.
 """
 
 import uuid
@@ -126,3 +126,43 @@ class ExpenseShare(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     group_id: Mapped[uuid.UUID]
     amount_cents: Mapped[int] = mapped_column(BigInteger)
+
+
+class BankAccount(Base):
+    """The user's own account, visible to members of their groups (docs/girocode.md, section 3).
+
+    Personal data: never logged. The hosting's database disks are encrypted.
+    """
+
+    __tablename__ = "bank_accounts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    account_holder: Mapped[str] = mapped_column(String(70))
+    iban: Mapped[str] = mapped_column(String(34))  # no spaces, uppercase, checksum checked
+    bic: Mapped[str | None] = mapped_column(String(11))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Settlement(Base):
+    """A payment from_user made to to_user outside Quittie (docs/money-rules.md, section 5)."""
+
+    __tablename__ = "settlements"
+    __table_args__ = (
+        CheckConstraint(AMOUNT_IN_RANGE, name="amount_in_range"),
+        CheckConstraint("from_user_id <> to_user_id", name="two_different_users"),
+        CheckConstraint("method IN ('girocode', 'paypal', 'cash', 'other')", name="known_method"),
+        member_fk("from_user_id"),
+        member_fk("to_user_id"),
+        member_fk("created_by_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    group_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    from_user_id: Mapped[uuid.UUID]
+    to_user_id: Mapped[uuid.UUID]
+    amount_cents: Mapped[int] = mapped_column(BigInteger)
+    method: Mapped[str] = mapped_column(String(10))
+    created_by_id: Mapped[uuid.UUID]
+    created_at: Mapped[datetime] = created_at()

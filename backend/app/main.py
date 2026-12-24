@@ -8,14 +8,18 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.balances import router as balances_router
+from app.bank_account import router as bank_account_router
 from app.db import get_session
+from app.delete_account import router as delete_account_router
 from app.errors import install_error_handlers
 from app.expenses import router as expenses_router
 from app.groups import router as groups_router
 from app.invites import router as invites_router
 from app.logs import install_log_redaction
 from app.me import router as me_router
+from app.payment_details import router as payment_details_router
 from app.settings import settings
+from app.settlements import router as settlements_router
 
 logger = logging.getLogger(__name__)
 install_log_redaction()
@@ -34,6 +38,10 @@ app.include_router(groups_router)
 app.include_router(invites_router)
 app.include_router(expenses_router)
 app.include_router(balances_router)
+app.include_router(bank_account_router)
+app.include_router(delete_account_router)
+app.include_router(settlements_router)
+app.include_router(payment_details_router)
 
 
 @app.get("/health")

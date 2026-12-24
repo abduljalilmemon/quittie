@@ -2,7 +2,7 @@
 
 A short log of where we are. Update it in every PR (see [CONTRIBUTING.md](../CONTRIBUTING.md)). The plan itself is in [PLAN.md](PLAN.md).
 
-Last updated: 23 Dec 2026
+Last updated: 24 Dec 2026
 
 ## Current week
 
@@ -26,6 +26,7 @@ Last updated: 23 Dec 2026
 | 23 Dec 2026 | [#55](https://github.com/abduljalilmemon/quittie/pull/55) | Backend foundation: models and migrations, splits and balances, debt simplification, Supabase login, `GET`/`PATCH /me` (#12, #24; part of #18, #23, #28). Replaces #52, #53, #54 |
 | 23 Dec 2026 | [#51](https://github.com/abduljalilmemon/quittie/pull/51) | Docs: API contract in `docs/api.md` (#13), owners and Supabase Auth decisions, PR size rule. Replaces #50 |
 | 24 Dec 2026 | [#56](https://github.com/abduljalilmemon/quittie/pull/56) | Groups and invite links: groups with balances, invites (create, preview without login, accept). Part of #18 |
+| 24 Dec 2026 | [#59](https://github.com/abduljalilmemon/quittie/pull/59) | Expenses (equal and exact splits, paged lists), group balances, suggested transfers and `GET /dashboard` (#23, #28) |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
@@ -33,7 +34,7 @@ Last updated: 23 Dec 2026
 
 | PR | What |
 | --- | --- |
-| [#59](https://github.com/abduljalilmemon/quittie/pull/59) | Expenses (equal and exact splits, paged lists), group balances, suggested transfers and `GET /dashboard` (#23, #28) |
+| [#60](https://github.com/abduljalilmemon/quittie/pull/60) | Bank account, settlements (counted in every balance), payment details with GiroCode and PayPal.me, `DELETE /me` (#18; part of #26, #29) |
 
 ## Next up
 
@@ -50,6 +51,7 @@ Last updated: 23 Dec 2026
 
 ## Blockers / decisions
 
+- **Decided, 24 Dec 2026: saved bank details and PayPal.me names are visible to members of your groups** (#60). Payment details still only show when you owe someone, but any member can create such a debt, so that is not a protection. The web app says so before saving (`docs/api.md`, `docs/girocode.md` §3).
 - **Decided, 23 Dec 2026: owners.** Web frontend (`frontend/`): Shaheryar, and only he edits it. Backend, payments, platform and AI: Jay. Mobile app: Danish (Expo, Android first, `mobile/`, label `area:mobile`), separate from the web beta and not needed for 31 January.
 - **Decided, 23 Dec 2026: Supabase Auth.** The web app signs in with Supabase; the backend checks the token (see `docs/api.md`, #51).
 - **Decided, 21 Dec 2026: the web beta is the Next.js app in `frontend/`.** Owner: Shaheryar, and nobody else edits `frontend/`. The Expo `app/` is removed (#39), so no screen is built twice. A mobile app comes later, as a separate project; the Apple developer account (€99/year) is only needed then.

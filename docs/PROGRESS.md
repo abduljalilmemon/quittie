@@ -33,6 +33,7 @@ Last updated: 23 Dec 2026
 | PR | What |
 | --- | --- |
 | [#56](https://github.com/abduljalilmemon/quittie/pull/56) | Groups and invite links: `GET`/`POST /groups`, `GET`/`PATCH /groups/{id}` with balances, invites (create, preview without login, accept). Part of #18 |
+| [#57](https://github.com/abduljalilmemon/quittie/pull/57) | Expenses (equal and exact splits, paged lists), group balances, suggested transfers and `GET /dashboard` (#23, #28). Builds on #56 |
 
 ## Next up
 

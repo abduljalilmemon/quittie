@@ -8,7 +8,6 @@ import uuid
 from collections import defaultdict
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Annotated
 
 import emoji
@@ -19,10 +18,11 @@ from sqlalchemy.orm import Session
 
 from app.auth import current_user
 from app.db import get_session
-from app.errors import ApiError
+from app.errors import not_found
 from app.me import Name
 from app.models import Expense, ExpenseShare, Group, GroupMember, User
 from app.money import ExpenseLine, balances
+from app.schemas import Person, UtcDatetime
 
 router = APIRouter()
 
@@ -37,7 +37,6 @@ def one_emoji(value: str) -> str:
 
 
 Emoji = Annotated[str, AfterValidator(one_emoji)]
-UtcDatetime = Annotated[datetime, AfterValidator(lambda value: value.astimezone(UTC))]
 
 
 class Member(BaseModel):
@@ -89,23 +88,19 @@ class GroupUpdate(BaseModel):
         return value
 
 
-def group_not_found() -> ApiError:
-    return ApiError(404, "not_found", "Group not found.")
-
-
 def member_group(session: Session, group_id: str, user: User) -> Group:
     """The group, if the user is a member. Unknown, malformed and not-yours are the same 404."""
     try:
         gid = uuid.UUID(group_id)
     except ValueError:
-        raise group_not_found() from None
+        raise not_found() from None
     group = session.scalar(
         select(Group)
         .join(GroupMember, GroupMember.group_id == Group.id)
         .where(Group.id == gid, GroupMember.user_id == user.id)
     )
     if group is None:
-        raise group_not_found()
+        raise not_found()
     return group
 
 
@@ -115,11 +110,22 @@ class MemberRow:
     name: str
     deleted: bool
 
+    @property
+    def person(self) -> Person:
+        return Person(id=self.id, name=self.name, deleted=self.deleted)
+
 
 @dataclass(frozen=True)
 class GroupMoney:
     members: list[MemberRow]
     balances: dict[uuid.UUID, int]  # member id -> cents, sums to 0
+
+    def by_name(self) -> list[MemberRow]:
+        """Members sorted by name, then id (the order of every member list)."""
+        return sorted(self.members, key=lambda m: (m.name.casefold(), str(m.id)))
+
+    def people(self) -> dict[uuid.UUID, Person]:
+        return {m.id: m.person for m in self.members}
 
 
 def group_money(session: Session, group_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, GroupMoney]:
@@ -161,7 +167,7 @@ def group_money(session: Session, group_ids: Collection[uuid.UUID]) -> dict[uuid
 
 def group_detail(session: Session, group: Group, user: User) -> GroupDetail:
     money = group_money(session, [group.id])[group.id]
-    members = sorted(money.members, key=lambda m: (m.name.casefold(), str(m.id)))
+    members = money.by_name()
     return GroupDetail(
         id=group.id,
         name=group.name,
@@ -175,30 +181,37 @@ def group_detail(session: Session, group: Group, user: User) -> GroupDetail:
     )
 
 
-@router.get("/groups")
-def list_groups(
-    user: Annotated[User, Depends(current_user)],
-    session: Annotated[Session, Depends(get_session)],
-) -> GroupList:
+def your_groups(session: Session, user: User) -> tuple[list[Group], dict[uuid.UUID, GroupMoney]]:
+    """Your groups, newest first, with their members and balances: four queries in all."""
     groups = session.scalars(
         select(Group)
         .join(GroupMember, GroupMember.group_id == Group.id)
         .where(GroupMember.user_id == user.id)
         .order_by(Group.created_at.desc(), Group.id.desc())
     ).all()
-    money = group_money(session, [g.id for g in groups])
-    return GroupList(
-        items=[
-            GroupSummary(
-                id=g.id,
-                name=g.name,
-                emoji=g.emoji,
-                member_count=len(money[g.id].members),
-                your_balance_cents=money[g.id].balances[user.id],
-            )
-            for g in groups
-        ]
-    )
+    return list(groups), group_money(session, [g.id for g in groups])
+
+
+def summaries(groups: list[Group], money: dict[uuid.UUID, GroupMoney], user: User):
+    return [
+        GroupSummary(
+            id=g.id,
+            name=g.name,
+            emoji=g.emoji,
+            member_count=len(money[g.id].members),
+            your_balance_cents=money[g.id].balances[user.id],
+        )
+        for g in groups
+    ]
+
+
+@router.get("/groups")
+def list_groups(
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_session)],
+) -> GroupList:
+    groups, money = your_groups(session, user)
+    return GroupList(items=summaries(groups, money, user))
 
 
 @router.post("/groups", status_code=status.HTTP_201_CREATED)

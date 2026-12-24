@@ -7,8 +7,10 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.balances import router as balances_router
 from app.db import get_session
 from app.errors import install_error_handlers
+from app.expenses import router as expenses_router
 from app.groups import router as groups_router
 from app.invites import router as invites_router
 from app.logs import install_log_redaction
@@ -30,6 +32,8 @@ app.add_middleware(
 app.include_router(me_router)
 app.include_router(groups_router)
 app.include_router(invites_router)
+app.include_router(expenses_router)
+app.include_router(balances_router)
 
 
 @app.get("/health")

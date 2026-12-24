@@ -20,7 +20,7 @@ Settings come from environment variables (see `app/settings.py`). The defaults m
 uv run ruff check . && uv run ruff format --check . && uv run pytest
 ```
 
-Tests need the database from `docker compose up -d`.
+Tests need Postgres from `docker compose up -d`. They use their own database, `quittie_test` (the `DATABASE_URL` name plus `_test`, created automatically), and never touch your dev data.
 
 ## Layout
 
@@ -29,7 +29,15 @@ Tests need the database from `docker compose up -d`.
 | `app/main.py` | FastAPI app and `GET /health` |
 | `app/settings.py` | Settings from env vars (pydantic-settings) |
 | `app/db.py` | SQLAlchemy engine, session, `Base` for models |
-| `migrations/` | Alembic migrations (none yet). New one: `uv run alembic revision --autogenerate -m "..."` |
+| `app/models.py` | Database tables (users, groups, members, invites, expenses, shares) |
+| `app/money.py` | Money limits, equal and exact splits, balances (pure functions, see docs/money-rules.md) |
+| `app/debts.py` | Debt simplification: fewest transfers to settle a group (pure function) |
+| `app/auth.py` | Checks Supabase access tokens against the project's public keys, creates the user |
+| `app/errors.py` | The shared error format from docs/api.md |
+| `app/me.py` | `GET /me` and `PATCH /me` |
+| `app/payments/` | GiroCode payload and QR image, PayPal.me link (`area:platform`) |
+| `migrations/` | Alembic migrations. New one: `uv run alembic revision --autogenerate -m "..."` |
+| `scripts/make_girocode.py` | Makes a GiroCode PNG to scan with a banking app: `uv run python -m scripts.make_girocode`. Output in `girocodes/` (git-ignored, contains an IBAN: delete after use) |
 | `tests/` | pytest |
 
 ## Rules

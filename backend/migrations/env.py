@@ -2,14 +2,15 @@ from logging.config import fileConfig
 
 from alembic import context
 
+import app.models  # noqa: F401  (registers the tables on Base.metadata)
 from app.db import Base, engine
 from app.settings import settings
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep loggers that exist already (the app's, when tests run migrations) enabled.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-# Import models here once they exist, so autogenerate can see them.
 target_metadata = Base.metadata
 
 

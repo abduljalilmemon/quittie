@@ -7,7 +7,7 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_health_ok_when_database_is_up():
+def test_health_ok_when_database_is_up(migrated):
     # Needs a running Postgres (docker compose up -d, or the CI service).
     response = client.get("/health")
     assert response.status_code == 200

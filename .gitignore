@@ -176,24 +176,15 @@ env/
 htmlcov/
 
 # ---------------------------------------------------------------------------
-# Expo / React Native
+# Keys and certificates (never commit these)
 # ---------------------------------------------------------------------------
-.expo/
-.expo-shared/
-web-build/
-expo-env.d.ts
-# Generated native folders (we use Expo prebuild / EAS)
-app/ios/
-app/android/
-# Signing keys and certificates
-*.jks
-*.keystore
+*.key
+*.pem
 *.p8
 *.p12
-*.key
+*.jks
+*.keystore
 *.mobileprovision
-*.orig.*
-.metro-health-check*
 
 # ---------------------------------------------------------------------------
 # Editors and OS

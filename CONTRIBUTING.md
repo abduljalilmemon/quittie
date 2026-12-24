@@ -1,6 +1,6 @@
 # Contributing to Quittie
 
-We are three people, each owning one area (`area:app`, `area:backend`, `area:platform`). See [docs/PLAN.md](docs/PLAN.md). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
+We are three people (owners decided 23 Dec 2026, see [docs/PLAN.md](docs/PLAN.md)): Shaheryar owns the web frontend (`area:frontend`), Jay owns the backend, payments, platform and AI (`area:backend`, `area:platform`), and Danish owns the mobile app in `mobile/` (`area:mobile`; Expo, Android first, separate from the web beta). You write your own area's code. Help others with hints and reviews, not by taking over their feature.
 
 ## Workflow
 
@@ -24,11 +24,11 @@ chore/repo-foundation
 docs/api-contract
 ```
 
-## Small pull requests
+## Pull requests: one feature each
 
-- One feature or fix per PR.
-- Aim for under about **300 changed lines** (lock files and generated files don't count).
-- If it grows bigger, split it: for example, the data model first, then the endpoint, then the screen.
+- One feature or fix per PR. Unrelated changes go in their own PR.
+- Size: a bigger PR is fine if the description **guides the reviewer**: a reading order (which files first), what each part does, and which files need the most care.
+- Smaller is still easier to review: split when the parts make sense on their own.
 - Reviews rotate. Review within one day if you can. Ask questions rather than rewrite.
 
 ## Commit messages: Conventional Commits
@@ -47,11 +47,11 @@ docs/api-contract
 | `chore` | Tooling, dependencies, repo setup |
 | `ci` | GitHub Actions changes |
 
-Scopes are usually the area: `app`, `backend`, `platform`. Examples:
+Scopes are usually the area: `frontend`, `backend`, `platform`. Examples:
 
 ```
 feat(backend): add equal split with leftover cents
-fix(app): show amounts with two decimals on web
+fix(frontend): show amounts with two decimals
 ci: run pytest only when backend has code
 ```
 
@@ -60,6 +60,7 @@ Since we squash merge, the **PR title** becomes the commit on `main`, so write t
 ## Rules that are not up for debate
 
 - **Money is integer cents. Never floats.** Read [docs/money-rules.md](docs/money-rules.md).
-- **The app must keep working on the web** (Expo web). The beta is web-first.
+- **The web app must work in phone browsers** (Safari on iPhone, Chrome on Android). The beta is web-first, built with Next.js in `frontend/`.
+- **Only Shaheryar edits `frontend/`** (team decision, 21 Dec 2026) **and only Danish edits `mobile/`** (23 Dec 2026). Everyone else reviews and suggests.
 - **No secrets in the repo.** Use `.env` (ignored) and keep an `.env.example` with dummy values.
 - **No personal data** (names, emails, IBANs) in logs, error reports or test fixtures.

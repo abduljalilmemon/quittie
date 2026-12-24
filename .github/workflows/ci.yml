@@ -12,7 +12,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Both jobs always run, so their names ("backend", "app") can be required
+# All jobs always run, so their names ("backend", "frontend") can be required
 # checks in branch protection. Their steps only run once there is code.
 jobs:
   backend:
@@ -76,45 +76,43 @@ jobs:
         working-directory: backend
         run: uv run pytest
 
-  app:
+  frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Detect app code
+      - name: Detect frontend code
         id: detect
         run: |
-          if [ -f app/package.json ]; then
+          if [ -f frontend/package.json ]; then
             echo "has_code=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_code=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No app/package.json yet, skipping lint, tsc and tests."
+            echo "::notice::No frontend/package.json, skipping lint and build."
           fi
 
       - uses: actions/setup-node@v4
         if: steps.detect.outputs.has_code == 'true'
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
         if: steps.detect.outputs.has_code == 'true'
-        working-directory: app
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        working-directory: frontend
+        run: npm ci
 
       - name: Lint
         if: steps.detect.outputs.has_code == 'true'
-        working-directory: app
-        run: npm run lint --if-present
+        working-directory: frontend
+        run: npm run lint
 
-      - name: Type check
-        if: steps.detect.outputs.has_code == 'true' && hashFiles('app/tsconfig.json') != ''
-        working-directory: app
-        run: npx tsc --noEmit
-
-      - name: Test
+      - name: Build (includes the TypeScript check)
         if: steps.detect.outputs.has_code == 'true'
-        working-directory: app
+        working-directory: frontend
         env:
-          CI: true
-        run: npm test --if-present
+          NEXT_TELEMETRY_DISABLED: 1
+          # Public placeholder; the build must not need real values.
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+        run: npm run build

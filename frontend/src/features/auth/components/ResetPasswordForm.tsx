@@ -41,6 +41,7 @@ export function ResetPasswordForm() {
     );
     return () => {
       current = false;
+      setDone(false); // Next.js keeps this page's state for a later visit
     };
   }, []);
 

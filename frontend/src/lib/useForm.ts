@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 
@@ -30,6 +30,18 @@ export function useForm<T extends Record<string, string>>(
   const [errors, setErrors] = useState<FieldErrors<T>>({});
   const [formError, setFormError] = useState<FormError | null>(null);
   const [pending, setPending] = useState(false);
+  const start = useRef(initial);
+
+  // Next.js keeps a page's state when you leave it (cacheComponents). Clear the form then,
+  // so a typed password isn't still there when somebody comes back to the page.
+  useEffect(
+    () => () => {
+      setValues(start.current);
+      setErrors({});
+      setFormError(null);
+    },
+    [],
+  );
 
   // Props to spread on a FormField: <FormField {...field("email")} />
   const field = (name: keyof T & string) => ({

@@ -75,6 +75,7 @@ function LiveSession({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (userId) expired.current = false;
     if (userId === null) router.replace(expired.current ? "/login?expired=1" : "/login");
   }, [userId, router]);
 

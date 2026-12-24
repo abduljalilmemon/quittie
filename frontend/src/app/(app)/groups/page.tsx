@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Amount } from "@/components/ui/Amount";
 import { AvatarStack } from "@/components/ui/Avatar";
 import { ComingSoonButton } from "@/components/ui/ComingSoonButton";
+import { GroupsScreen } from "@/features/groups/components/GroupsScreen";
+import { config } from "@/lib/config";
 import { groupTotalSpent, myGroupBalance } from "@/lib/demo/balances";
 import { expenses, groups, personById } from "@/lib/demo/data";
 import { formatCents } from "@/lib/money";
@@ -14,6 +16,8 @@ export const metadata: Metadata = {
 };
 
 export default function GroupsPage() {
+  if (config.authEnabled) return <GroupsScreen />;
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader

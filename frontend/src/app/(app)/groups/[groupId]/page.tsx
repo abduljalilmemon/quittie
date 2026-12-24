@@ -8,6 +8,8 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
 import { ComingSoonButton } from "@/components/ui/ComingSoonButton";
 import { ExpenseRow } from "@/features/expenses/components/ExpenseRow";
+import { GroupScreen } from "@/features/groups/components/GroupScreen";
+import { config } from "@/lib/config";
 import { groupBalances, groupTotalSpent, simplifyGroup } from "@/lib/demo/balances";
 import {
   ME,
@@ -31,6 +33,8 @@ export const metadata: Metadata = {
 
 export default async function GroupPage({ params }: PageProps<"/groups/[groupId]">) {
   const { groupId } = await params;
+  if (config.authEnabled) return <GroupScreen key={groupId} groupId={groupId} />;
+
   const group = groupById(groupId);
   if (!group) notFound();
 

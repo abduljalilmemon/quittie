@@ -3,6 +3,7 @@ import { getSupabase } from "./supabase";
 import { FormError } from "./useForm";
 
 const TIMEOUT_MS = 15_000;
+const RETRY_AFTER_MS = 1_000;
 
 /** An error from the backend, in the format of docs/api.md. Status 0: no answer at all. */
 export class ApiError extends FormError {
@@ -31,31 +32,51 @@ async function toApiError(response: Response): Promise<ApiError> {
   );
 }
 
-/** Calls the backend as the logged-in user. Throws ApiError for every failure. */
-export async function apiFetch<T>(
-  path: string,
-  { method = "GET", body }: { method?: string; body?: unknown } = {},
-): Promise<T> {
+let onLoginRefused: (() => void) | null = null;
+
+/** Called when the backend answers 401. <AppSession> uses it to end the login. */
+export function setOnLoginRefused(handler: (() => void) | null) {
+  onLoginRefused = handler;
+}
+
+async function accessToken(): Promise<string> {
   // getSession refreshes the access token first if it has expired.
   const { data, error } = await getSupabase().auth.getSession();
   if (error?.name === "AuthRetryableFetchError") throw unreachable(); // offline isn't logged out
-  const token = data.session?.access_token;
-  if (!token) throw new ApiError(401, "not_authenticated", "Log in again.");
+  if (!data.session) throw new ApiError(401, "not_authenticated", "Log in again.");
+  return data.session.access_token;
+}
 
-  let response: Response;
-  try {
-    response = await fetch(config.apiUrl + path, {
+/**
+ * Calls the backend, as the logged-in user unless `login` is false.
+ * Throws ApiError for every failure.
+ */
+export async function apiFetch<T>(
+  path: string,
+  { method = "GET", body, login = true }: { method?: string; body?: unknown; login?: boolean } = {},
+): Promise<T> {
+  const token = login ? await accessToken() : null;
+
+  const send = () =>
+    fetch(config.apiUrl + path, {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
+    }).catch(() => {
+      throw unreachable();
     });
-  } catch {
-    throw unreachable();
+
+  let response = await send();
+  if (response.status === 503 && method === "GET") {
+    // Just after it starts, the backend answers 503 while it fetches the login keys.
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+    response = await send();
   }
+  if (login && response.status === 401) onLoginRefused?.();
   if (!response.ok) throw await toApiError(response);
   return response.json();
 }

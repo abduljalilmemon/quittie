@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -17,7 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { logOut } from "@/features/auth/api";
 import { getMe, updateMe } from "@/features/profile/api";
 import type { Me, MeUpdate } from "@/features/profile/types";
-import { ApiError } from "@/lib/api";
+import { ApiError, setOnLoginRefused } from "@/lib/api";
 import { config } from "@/lib/config";
 import { ME, personById } from "@/lib/demo/data";
 import { getSupabase } from "@/lib/supabase";
@@ -80,10 +79,12 @@ function LiveSession({ children }: { children: ReactNode }) {
   }, [userId, router]);
 
   // 401: the backend refuses this login, so end it. Other errors (503, offline) keep it.
-  const endIfRefused = useCallback((err: unknown) => {
-    if (!(err instanceof ApiError) || err.status !== 401) return;
-    expired.current = true;
-    void logOut();
+  useEffect(() => {
+    setOnLoginRefused(() => {
+      expired.current = true;
+      void logOut();
+    });
+    return () => setOnLoginRefused(null);
   }, []);
 
   useEffect(() => {
@@ -97,14 +98,13 @@ function LiveSession({ children }: { children: ReactNode }) {
       },
       (err) => {
         if (!current) return;
-        endIfRefused(err);
         setError(err instanceof ApiError ? err.message : "Something went wrong.");
       },
     );
     return () => {
       current = false;
     };
-  }, [userId, attempt, endIfRefused]);
+  }, [userId, attempt]);
 
   // Never show the previous user's data after an account switch in another tab.
   const currentMe = me?.id === userId ? me : null;
@@ -112,15 +112,10 @@ function LiveSession({ children }: { children: ReactNode }) {
     () => ({
       me: currentMe,
       saveMe: async (update: MeUpdate) => {
-        try {
-          setMe(await updateMe(update));
-        } catch (err) {
-          endIfRefused(err);
-          throw err;
-        }
+        setMe(await updateMe(update));
       },
     }),
-    [currentMe, endIfRefused],
+    [currentMe],
   );
 
   if (!userId) {

@@ -5,8 +5,10 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LogOutButton } from "@/features/auth/components/LogOutButton";
+import { LiveProfileGroups } from "@/features/profile/components/LiveProfileGroups";
 import { PaymentDetails } from "@/features/profile/components/PaymentDetails";
 import { ProfileCard } from "@/features/profile/components/ProfileCard";
+import { config } from "@/lib/config";
 import { myTotals } from "@/lib/demo/balances";
 import { ME, expenses, groups } from "@/lib/demo/data";
 import { formatCents } from "@/lib/money";
@@ -33,34 +35,40 @@ export default function ProfilePage() {
 
       <ProfileCard />
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map((s) => (
-          <li key={s.label} className="glass rounded-2xl p-4">
-            <p className="text-[10px] font-semibold tracking-[0.15em] text-muted uppercase">{s.label}</p>
-            <p className="mt-1 font-display text-lg font-bold sm:text-xl">{s.value}</p>
-          </li>
-        ))}
-      </ul>
+      {config.authEnabled ? null : (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map((s) => (
+            <li key={s.label} className="glass rounded-2xl p-4">
+              <p className="text-[10px] font-semibold tracking-[0.15em] text-muted uppercase">{s.label}</p>
+              <p className="mt-1 font-display text-lg font-bold sm:text-xl">{s.value}</p>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <PaymentDetails />
 
-        <Card title="Your groups">
-          <ul className="space-y-2">
-            {myGroups.map((g) => (
-              <li key={g.id}>
-                <Link
-                  href={`/groups/${g.id}`}
-                  className="flex items-center gap-3 rounded-xl bg-white/[0.03] p-3 text-sm hover:bg-cyan-300/5"
-                >
-                  <span aria-hidden>{g.emoji}</span>
-                  <span className="flex-1 font-medium">{g.name}</span>
-                  <span className="text-xs text-muted">{g.memberIds.length} members</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {config.authEnabled ? (
+          <LiveProfileGroups />
+        ) : (
+          <Card title="Your groups">
+            <ul className="space-y-2">
+              {myGroups.map((g) => (
+                <li key={g.id}>
+                  <Link
+                    href={`/groups/${g.id}`}
+                    className="flex items-center gap-3 rounded-xl bg-white/[0.03] p-3 text-sm hover:bg-cyan-300/5"
+                  >
+                    <span aria-hidden>{g.emoji}</span>
+                    <span className="flex-1 font-medium">{g.name}</span>
+                    <span className="text-xs text-muted">{g.memberIds.length} members</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">

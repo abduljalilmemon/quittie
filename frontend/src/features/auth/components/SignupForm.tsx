@@ -10,6 +10,7 @@ import { config } from "@/lib/config";
 import { useForm } from "@/lib/useForm";
 
 import { signUp } from "../api";
+import { afterLoginPath } from "../lib/pendingInvite";
 import { rememberSignupEmail } from "../lib/signupEmail";
 import { MIN_PASSWORD_LENGTH, validateSignup } from "../lib/validation";
 import type { SignupValues } from "../types";
@@ -21,7 +22,7 @@ export function SignupForm() {
     validateSignup,
     async ({ name, email, password }) => {
       if (config.authEnabled && (await signUp(name, email, password))) {
-        router.push("/dashboard");
+        router.push(afterLoginPath());
         return;
       }
       rememberSignupEmail(email);

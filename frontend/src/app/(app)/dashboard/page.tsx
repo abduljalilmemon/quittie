@@ -1,17 +1,28 @@
 import type { Metadata } from "next";
 
 import { DashboardHeader } from "@/features/dashboard/components/DashboardHeader";
+import { LiveDashboard } from "@/features/dashboard/components/LiveDashboard";
 import { GroupList } from "@/features/dashboard/components/GroupList";
 import { RecentExpenses } from "@/features/dashboard/components/RecentExpenses";
 import { SettleUp } from "@/features/dashboard/components/SettleUp";
 import { StatCards } from "@/features/dashboard/components/StatCards";
 import { getDashboardData, getTotals } from "@/features/dashboard/data";
+import { config } from "@/lib/config";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
 export default async function DashboardPage() {
+  if (config.authEnabled) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
+        <DashboardHeader />
+        <LiveDashboard />
+      </div>
+    );
+  }
+
   const data = await getDashboardData();
   const totals = getTotals();
 

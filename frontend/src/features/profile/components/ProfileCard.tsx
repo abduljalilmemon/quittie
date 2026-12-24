@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { useAppSession } from "@/features/session/AppSession";
+import { checkName } from "@/lib/checkName";
 import { config } from "@/lib/config";
 import { useForm, type FieldErrors } from "@/lib/useForm";
 
@@ -16,10 +17,7 @@ type ProfileValues = { name: string; paypalMe: string };
 
 // Same rules as PATCH /me in docs/api.md.
 function validateProfile({ name, paypalMe }: ProfileValues): FieldErrors<ProfileValues> {
-  const errors: FieldErrors<ProfileValues> = {};
-  const length = [...name.trim()].length;
-  if (!length) errors.name = "Enter your name.";
-  else if (length > 50) errors.name = "Use at most 50 characters.";
+  const errors: FieldErrors<ProfileValues> = { name: checkName(name, "Enter your name.") };
   if (paypalMe.trim() && !/^[A-Za-z0-9]{1,64}$/.test(paypalMe.trim())) {
     errors.paypalMe = "Only letters and digits, without “paypal.me/”.";
   }

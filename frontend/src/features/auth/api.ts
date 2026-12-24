@@ -77,19 +77,22 @@ export async function logOut() {
   await getSupabase().auth.signOut({ scope: "local" });
 }
 
+export async function isLoggedIn(): Promise<boolean> {
+  const { data } = await getSupabase().auth.getSession();
+  return data.session !== null;
+}
+
 /**
  * Finishes an email link (Supabase puts the session, or an error, in the URL hash) and
  * says whether the user is logged in now. Throws FormError for a bad link.
  */
 export async function finishEmailLink(): Promise<boolean> {
-  const { auth } = getSupabase();
-  const { error } = await auth.initialize();
+  const { error } = await getSupabase().auth.initialize();
   if (error) {
     // For redirect errors the useful code (otp_expired) is in details, not in code.
     const code = "details" in error ? (error.details as { code?: string } | null)?.code : undefined;
     if (code && MESSAGES[code]) throw new FormError(MESSAGES[code], code);
     throw isAuthError(error) ? toFormError(error) : new FormError("This link didn't work.");
   }
-  const { data } = await auth.getSession();
-  return data.session !== null;
+  return isLoggedIn();
 }

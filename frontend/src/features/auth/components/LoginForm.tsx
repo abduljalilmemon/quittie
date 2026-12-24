@@ -11,6 +11,7 @@ import { config } from "@/lib/config";
 import { useForm } from "@/lib/useForm";
 
 import { finishEmailLink, logIn, resendVerification } from "../api";
+import { afterLoginPath } from "../lib/pendingInvite";
 import { validateLogin } from "../lib/validation";
 import type { LoginValues } from "../types";
 
@@ -29,7 +30,7 @@ export function LoginForm() {
       setLinkError(null);
       setResent(null);
       if (config.authEnabled) await logIn(email, password);
-      router.push("/dashboard");
+      router.push(config.authEnabled ? afterLoginPath() : "/dashboard");
     },
   );
 
@@ -40,7 +41,7 @@ export function LoginForm() {
     let current = true;
     finishEmailLink().then(
       (loggedIn) => {
-        if (current && loggedIn) router.replace("/dashboard");
+        if (current && loggedIn) router.replace(afterLoginPath());
       },
       (err: Error) => {
         if (current) setLinkError(err.message);

@@ -42,7 +42,8 @@ src/
 │       ├── signup/page.tsx           /signup
 │       ├── forgot-password/page.tsx  /forgot-password
 │       ├── reset-password/page.tsx   /reset-password (link from the email)
-│       └── verify-email/page.tsx     /verify-email
+│       ├── verify-email/page.tsx     /verify-email
+│       └── join/[token]/page.tsx     /join/... (invite link)
 ├── components/               Shared UI, used by many features
 │   ├── ui/                   Button, Card, FormField, Alert, Avatar, Toggle, Amount, ComingSoonButton
 │   └── layout/               SiteHeader, Logo, Backdrop, AppNav, navItems, PageHeader
@@ -58,6 +59,7 @@ src/
 │       └── types.ts
 │   └── session/              AppSession: login guard for (app) pages, loads GET /me
 │   └── profile/              api.ts (GET/PATCH /me), ProfileCard, PaymentDetails
+│   └── groups/               api.ts (groups, invites), GroupsScreen, GroupScreen, JoinPanel
 │   └── health/               ApiStatus (GET /health)
 │   └── expenses/, settle-up/, settings/   client components for those pages
 └── lib/                      App-wide helpers: config (env), api (backend calls), supabase, useForm, cn, money (cents -> €)
@@ -75,9 +77,9 @@ Rules of thumb:
 
 ## Status
 
-Connected: sign up, log in, log out, verify email and reset password (Supabase Auth), `GET /me`, `PATCH /me` and `GET /health`. This needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and in Supabase (Authentication > URL Configuration) `<origin>/login` and `<origin>/reset-password` as redirect URLs. Without the two values the app runs as a demo: "Log in" opens the dashboard with a demo user.
+Connected: sign up, log in, log out, verify email and reset password (Supabase Auth), `GET /me`, `PATCH /me`, `GET /health`, groups (list, create, view, edit) and invite links (create, preview, accept). The dashboard adds up the balances from `GET /groups`. This needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and in Supabase (Authentication > URL Configuration) `<origin>/login` and `<origin>/reset-password` as redirect URLs. Without the two values the app runs as a demo: "Log in" opens the dashboard with a demo user.
 
-Still demo data, because the backend has no endpoints yet: dashboard numbers, groups, expenses, settle up, IBAN, settings and account deletion.
+Still demo data, because the backend has no endpoints yet: expenses, settle up, IBAN, settings and account deletion.
 
 The demo data is in `lib/demo/` (Shaheryar, Abubakar, Abdul Jalil, Huzaifa, Safwan; 4 groups, 14 expenses). Balances follow the money rules: integer cents, leftover cents to the first members by id, every group sums to 0. Buttons that need the API show a "coming soon" note. The demo IBAN and PayPal names are fake.
 

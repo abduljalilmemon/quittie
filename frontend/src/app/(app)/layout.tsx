@@ -1,5 +1,6 @@
 import { MobileNav, Sidebar } from "@/components/layout/AppNav";
 import { AppSession } from "@/features/session/AppSession";
+import { config } from "@/lib/config";
 
 // Layout for the signed-in app (dashboard, and later groups, expenses, ...):
 // sidebar on large screens, bottom tab bar on phones.
@@ -11,7 +12,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <div className="min-w-0 flex-1 px-4 pt-4 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-8">
           {/* Phones don't have the sidebar, which says the same. */}
-          <p className="mb-3 text-xs text-muted lg:hidden">Beta: groups and expenses are demo data.</p>
+          <p className="mb-3 text-xs text-muted lg:hidden">
+            {config.authEnabled
+              ? "Beta: expenses and settle up are still demo data."
+              : "Beta: you are looking at demo data."}
+          </p>
           {children}
         </div>
         <MobileNav />

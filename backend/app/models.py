@@ -129,7 +129,7 @@ class ExpenseShare(Base):
 
 
 class BankAccount(Base):
-    """The user's own account, shown only to members who owe them (docs/girocode.md, section 3).
+    """The user's own account, visible to members of their groups (docs/girocode.md, section 3).
 
     Personal data: never logged. The hosting's database disks are encrypted.
     """

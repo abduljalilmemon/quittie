@@ -77,6 +77,10 @@ Caller: any logged-in user. Only place where the user's own email and bank detai
 Caller: the user. Body: any of `name` (1–50 chars), `paypal_me` (letters and digits, 1–64, or `null` to remove). Returns 200 like `GET /me`.
 Errors: 422 (`fields.name`, `fields.paypal_me`).
 
+**Who can see it:** saving a PayPal.me name or a bank account makes them visible to every member of every group you are in. The web app must show this text before saving either one (in `PATCH /me` for `paypal_me`, and in `PUT /me/bank-account`):
+
+> Members of your groups can see this so they can pay you. Anyone who joins with an invite link becomes a member.
+
 ### `PUT /me/bank-account` and `DELETE /me/bank-account`
 
 Caller: the user, for **their own** account only. Nobody can set someone else's.
@@ -88,6 +92,8 @@ PUT { "account_holder": "Sara Müller", "iban": "DE89 3704 0044 0532 0130 00", "
 
 `account_holder` is the name on the bank account (banks check it against the IBAN, issue #40), max 70 chars. The IBAN is stored without spaces, uppercase. `DELETE` returns 204.
 Errors: 422 `fields.iban` ("IBAN checksum is wrong"), `fields.account_holder`, `fields.bic`. Messages never repeat the IBAN.
+
+The same notice as for `paypal_me` applies: members of your groups can see the account ([Who sees what](#who-sees-what)).
 
 ### `DELETE /me` (owner: `area:platform`, issue #26)
 
@@ -258,6 +264,8 @@ Quittie never moves money. The payer pays in their banking app or PayPal, then r
 
 Caller: a member who **owes** `to_user_id`: there must be a transfer from the caller to that user in `GET /groups/{group_id}/transfers`. `amount_cents` is optional, from 1 up to that transfer's amount (default: all of it).
 
+This check keeps details from showing up without a reason. **It is not a protection against a dishonest member:** any member can add an expense or record a settlement that makes them owe someone, call this endpoint, then delete the entry. Saved bank details and PayPal.me names count as visible to all members of your groups ([Who sees what](#who-sees-what)).
+
 ```json
 200 {
   "to_user": { "id": "7d0f…", "name": "Sara" }, "amount_cents": 4250,
@@ -297,9 +305,11 @@ Caller: members. The list is paged, newest first, same item shape as the `POST` 
 | --- | --- | --- |
 | Your email | you | `GET /me` only. Never shown to other members |
 | Your name | you, members of your groups | everywhere a `{id, name}` appears |
-| Your IBAN, BIC, account holder | you; a member who currently **owes you** in a shared group | `GET /me`; `GET /groups/{id}/payment-details` (also inside the GiroCode) |
+| Your IBAN, BIC, account holder | you; **members of your groups** (anyone who joins with an invite link becomes one) | `GET /me`; `GET /groups/{id}/payment-details` (also inside the GiroCode) |
 | Your PayPal.me name | you; same as IBAN | `GET /me`; `paypal_me_url` in payment details |
 | Group name, emoji, member count | members; anyone with a valid invite link | group endpoints; `GET /invites/{token}` |
+
+Payment details are only returned when the caller owes that person right now, so they don't show up without a reason. Any member can create such a debt themselves, so treat saved bank details and PayPal.me names as visible to all members of your groups. The web app says so before saving them ([`PATCH /me`](#patch-me)).
 
 Never in logs, Sentry or fixtures: IBAN, BIC, account holder, PayPal.me name, email ([girocode.md](girocode.md) §3).
 

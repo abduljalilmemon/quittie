@@ -1,8 +1,10 @@
 """GET /groups/{group_id}/payment-details (docs/api.md, "Settle-up"; docs/girocode.md).
 
 Only for someone the caller owes right now: there must be a suggested transfer from the
-caller to them. That's the only way to see another person's IBAN or PayPal.me name, so
-the response is never cached. The GiroCode and PayPal.me link come from app/payments/.
+caller to them, so details don't show up without a reason. Not a protection: any member
+can create such a debt, so saved details count as visible to all members of your groups.
+This is the only way to see another person's IBAN or PayPal.me name, so the response is
+never cached. The GiroCode and PayPal.me link come from app/payments/.
 """
 
 import base64

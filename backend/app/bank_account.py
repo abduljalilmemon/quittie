@@ -14,7 +14,7 @@ from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.auth import current_user
+from app.auth import current_user, lock_live_user
 from app.db import get_session
 from app.models import BankAccount, User
 from app.payments.girocode import GiroCodeError, normalize_bic, normalize_iban
@@ -90,6 +90,7 @@ def put_bank_account(
     session: Annotated[Session, Depends(get_session)],
     response: Response,
 ) -> BankAccountOut:
+    lock_live_user(session, user)
     save_bank_account(session, user, body)
     session.commit()
     response.headers["Cache-Control"] = "no-store"

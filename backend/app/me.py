@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 from sqlalchemy.orm import Session
 
-from app.auth import current_user
+from app.auth import current_user, lock_live_user
 from app.bank_account import BankAccountOut, bank_account_of
 from app.db import get_session
 from app.models import User
@@ -73,6 +73,7 @@ def patch_me(
     session: Annotated[Session, Depends(get_session)],
     response: Response,
 ) -> Me:
+    lock_live_user(session, user)
     for field in update.model_fields_set:
         setattr(user, field, getattr(update, field))
     session.commit()

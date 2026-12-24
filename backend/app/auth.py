@@ -20,7 +20,7 @@ from typing import Annotated
 import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import or_, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -195,6 +195,19 @@ def user_for_claims(session: Session, claims: dict) -> User:
         if changed.rowcount:
             session.refresh(user)
     return user
+
+
+def lock_live_user(session: Session, user: User) -> None:
+    """Before changing the user's own data: lock their row, 401 if deleted meanwhile.
+
+    DELETE /me takes the same lock, so a save that logged in just before the account
+    was deleted can't write personal data back afterwards.
+    """
+    live = session.scalar(
+        select(User.id).where(User.id == user.id, User.deleted_at.is_(None)).with_for_update()
+    )
+    if live is None:
+        raise not_authenticated()
 
 
 def current_user(

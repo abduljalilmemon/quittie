@@ -1,5 +1,6 @@
 """DELETE /me (docs/api.md, "Profile") and the Supabase admin call it makes."""
 
+import functools
 import json
 import logging
 import threading
@@ -7,9 +8,12 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import event, select
 
+from app.auth import current_user
+from app.auth import current_user as real_current_user
 from app.db import SessionLocal, engine
 from app.main import app
 from app.models import BankAccount, User
@@ -287,3 +291,69 @@ def test_user_rows_after_delete_satisfy_the_database_rule(client, db, supabase):
         select(User.name, User.email, User.paypal_me).where(User.deleted_at.is_not(None))
     )
     assert all(r == ("Deleted user", None, None) for r in rows)
+
+
+def test_a_bank_account_saved_while_the_account_is_deleted_is_refused(migrated, monkeypatch):
+    """PUT /me/bank-account logs in, then DELETE /me commits, then PUT goes on."""
+    sub = uuid.uuid4()
+    tok = token(sub=str(sub))
+    client = real_client(monkeypatch)
+    app.dependency_overrides[get_supabase_admin] = lambda: FakeSupabase()
+    deleting = TestClient(app)
+
+    @functools.wraps(real_current_user)  # same dependencies as the real one
+    def log_in_then_get_deleted(*args, **kwargs):
+        user = real_current_user(*args, **kwargs)
+        if not getattr(log_in_then_get_deleted, "done", False):
+            log_in_then_get_deleted.done = True
+            assert delete_me(deleting, tok).status_code == 204
+        return user
+
+    try:
+        client.get("/me", headers=bearer(tok))
+        app.dependency_overrides[current_user] = log_in_then_get_deleted
+        account = {"account_holder": "Sara Müller", "iban": IBAN, "bic": None}
+        response = client.put("/me/bank-account", json=account, headers=bearer(tok))
+        assert response.status_code == 401
+        with SessionLocal() as session:
+            assert session.get(BankAccount, sub) is None
+            assert session.get(User, sub).deleted_at is not None
+    finally:
+        remove_users_and_their_groups(sub)
+
+
+class RawServer:
+    """Answers every request with the given raw bytes, then closes the connection."""
+
+    def __init__(self, raw: bytes):
+        import socketserver
+
+        class Handler(socketserver.BaseRequestHandler):
+            def handle(self):
+                self.request.recv(65536)
+                self.request.sendall(raw)
+
+        self.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b"garbage\r\n\r\n",  # BadStatusLine
+        b'HTTP/1.1 404 Not Found\r\nContent-Length: 500\r\n\r\n{"error_code"',  # cut off
+        b"",  # closed without an answer
+    ],
+)
+def test_broken_supabase_answers_are_unavailable_not_500(raw):
+    server = RawServer(raw)
+    try:
+        with pytest.raises(SupabaseUnavailable):
+            SupabaseAdmin(server.url, SECRET).delete_user(uuid.uuid4())
+    finally:
+        server.close()

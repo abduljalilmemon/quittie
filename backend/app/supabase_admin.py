@@ -9,6 +9,7 @@ was already gone, so a retry after a failed commit can finish.
 The key is never logged and never part of an error.
 """
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -50,14 +51,14 @@ class SupabaseAdmin:
             if error.code == 404 and _error_code(error) == "user_not_found":
                 return
             raise SupabaseUnavailable(f"Supabase answered {error.code}") from None
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.HTTPException):  # e.g. a cut-off answer
             raise SupabaseUnavailable("Supabase is not reachable") from None
 
 
 def _error_code(error: urllib.error.HTTPError) -> str | None:
     try:
         body = json.loads(error.read(4096))
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         return None
     return body.get("error_code") if isinstance(body, dict) else None
 

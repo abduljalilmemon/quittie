@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { formatCents, formatSignedCents } from "@/lib/money";
@@ -8,7 +10,14 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "sh
 
 export function RecentExpenses({ expenses }: { expenses: Expense[] }) {
   return (
-    <Card title="Recent activity">
+    <Card
+      title="Recent activity"
+      action={
+        <Link href="/expenses" className="text-xs font-semibold text-accent hover:underline">
+          View all
+        </Link>
+      }
+    >
       <ul className="divide-y divide-white/5">
         {expenses.map((e) => {
           const [day, month] = dateFormat.format(new Date(`${e.date}T12:00:00`)).split(" ");

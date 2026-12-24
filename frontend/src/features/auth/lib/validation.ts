@@ -1,8 +1,9 @@
 // Client-side checks for the login and signup forms.
-// These only give fast feedback: the backend must check everything again.
+// These only give fast feedback: the backend and Supabase check everything again.
+
+import type { FieldErrors } from "@/lib/useForm";
 
 import type {
-  FieldErrors,
   ForgotPasswordValues,
   LoginValues,
   ResetPasswordValues,
@@ -54,8 +55,4 @@ export function validateNewPassword(values: ResetPasswordValues): FieldErrors<Re
     errors.confirmPassword = "Passwords do not match.";
   }
   return errors;
-}
-
-export function hasErrors(errors: object): boolean {
-  return Object.values(errors).some(Boolean);
 }

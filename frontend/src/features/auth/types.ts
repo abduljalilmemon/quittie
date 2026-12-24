@@ -8,8 +8,6 @@ export type SignupValues = LoginValues & {
   confirmPassword: string;
 };
 
-export type FieldErrors<T> = Partial<Record<keyof T, string>>;
-
 export type ForgotPasswordValues = {
   email: string;
 };

@@ -1,13 +1,6 @@
 // Shapes the dashboard needs. All money is integer cents.
 
-export type GroupSummary = {
-  id: string;
-  name: string;
-  emoji: string;
-  memberCount: number;
-  /** Positive: the group owes you. Negative: you owe the group. */
-  yourBalanceCents: number;
-};
+import type { GroupSummary } from "@/features/groups/types";
 
 export type Expense = {
   id: string;
@@ -29,7 +22,6 @@ export type Settlement = {
 };
 
 export type DashboardData = {
-  userName: string;
   groups: GroupSummary[];
   recentExpenses: Expense[];
   settlements: Settlement[];

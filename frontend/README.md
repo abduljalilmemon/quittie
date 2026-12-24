@@ -29,27 +29,43 @@ src/
 │   ├── globals.css           Tailwind + brand colors
 │   ├── (app)/                Signed-in app: sidebar (desktop) + bottom nav (phone)
 │   │   ├── layout.tsx
-│   │   └── dashboard/page.tsx  /dashboard
+│   │   ├── dashboard/page.tsx          /dashboard
+│   │   ├── groups/page.tsx             /groups
+│   │   ├── groups/[groupId]/page.tsx   /groups/flat-4b, ...
+│   │   ├── expenses/page.tsx           /expenses (search + filters)
+│   │   ├── settle-up/page.tsx          /settle-up (GiroCode / PayPal.me, demo)
+│   │   ├── profile/page.tsx            /profile
+│   │   └── settings/page.tsx           /settings
 │   └── (auth)/               Route group: not part of the URL
 │       ├── layout.tsx        Centered card layout for auth pages
 │       ├── login/page.tsx            /login
 │       ├── signup/page.tsx           /signup
 │       ├── forgot-password/page.tsx  /forgot-password
-│       ├── reset-password/page.tsx   /reset-password?token=...
-│       └── verify-email/page.tsx     /verify-email
+│       ├── reset-password/page.tsx   /reset-password (link from the email)
+│       ├── verify-email/page.tsx     /verify-email
+│       └── join/[token]/page.tsx     /join/... (invite link)
 ├── components/               Shared UI, used by many features
-│   ├── ui/                   Button, Card, FormField, Alert
-│   └── layout/               SiteHeader, Logo, Backdrop, AppNav, navItems
+│   ├── ui/                   Button, Card, FormField, Alert, Avatar, Toggle, Amount, ComingSoonButton
+│   └── layout/               SiteHeader, Logo, Backdrop, AppNav, navItems, PageHeader
 ├── features/                 One folder per feature (auth, groups, expenses, ...)
 │   └── auth/
 │       ├── components/       AuthHeader, LoginForm, SignupForm, ForgotPasswordForm, ResetPasswordForm, VerifyEmailPanel
-│       ├── lib/              validation, useAuthForm hook
+│       ├── api.ts            Supabase: sign up, log in, log out, resend, reset password
+│       ├── lib/              validation, signupEmail
 │       └── types.ts
 │   └── dashboard/
 │       ├── components/       StatCards, RecentExpenses, GroupList, SettleUp, DashboardHeader
-│       ├── data.ts           demo data (replace with api.ts later)
+│       ├── data.ts           builds the dashboard from lib/demo (replace with api.ts later)
 │       └── types.ts
-└── lib/                      App-wide helpers: config (env), cn, money (cents -> €)
+│   └── session/              AppSession: login guard for (app) pages, loads GET /me
+│   └── profile/              api.ts (GET/PATCH /me), ProfileCard, PaymentDetails
+│   └── groups/               api.ts (groups, invites), GroupsScreen, GroupScreen, JoinPanel
+│   └── health/               ApiStatus (GET /health)
+│   └── expenses/, settle-up/, settings/   client components for those pages
+└── lib/                      App-wide helpers: config (env), api (backend calls), supabase, useForm, cn, money (cents -> €)
+    └── demo/                 Demo people, groups, expenses + balance/settle-up math
+
+public/brand/                 Logo files: quittie-mark.svg/.png, quittie-logo-light.png, quittie-logo-dark.png
 ```
 
 Rules of thumb:
@@ -57,12 +73,14 @@ Rules of thumb:
 - `app/` pages stay thin: they set metadata and render a feature component.
 - Code used by one feature lives in `features/<name>/`. Move it to `components/` or `lib/` only once a second feature needs it.
 - Import with the `@/` alias (`@/components/ui/Button`), and with relative paths inside a feature.
-- API calls go in `features/<name>/api.ts` once the backend has endpoints. The base URL comes from `@/lib/config`.
+- API calls go in `features/<name>/api.ts` and use `apiFetch` from `@/lib/api`: it adds the login token and throws `ApiError` (docs/api.md format). Convert snake_case to camelCase there.
 
 ## Status
 
-All auth pages are frontend only: the forms validate input, but there is no auth API yet. Login skips validation for now and goes straight to /dashboard. Signup goes to /verify-email. The other forms show a "not connected" notice.
+Connected: sign up, log in, log out, verify email and reset password (Supabase Auth), `GET /me`, `PATCH /me`, `GET /health`, groups (list, create, view, edit) and invite links (create, preview, accept). The dashboard adds up the balances from `GET /groups`. This needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and in Supabase (Authentication > URL Configuration) `<origin>/login` and `<origin>/reset-password` as redirect URLs. Without the two values the app runs as a demo: "Log in" opens the dashboard with a demo user.
 
-The dashboard uses demo data from `features/dashboard/data.ts`. Money is integer cents, shown with `formatCents`.
+Still demo data, because the backend has no endpoints yet: expenses, settle up, IBAN, settings and account deletion.
+
+The demo data is in `lib/demo/` (Shaheryar, Abubakar, Abdul Jalil, Huzaifa, Safwan; 4 groups, 14 expenses). Balances follow the money rules: integer cents, leftover cents to the first members by id, every group sums to 0. Buttons that need the API show a "coming soon" note. The demo IBAN and PayPal names are fake.
 
 Every page must work on phones (from 360px wide), tablets and desktop: design mobile-first and add `sm:`/`md:` classes for bigger screens.

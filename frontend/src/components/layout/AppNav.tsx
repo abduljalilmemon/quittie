@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { ApiStatus } from "@/features/health/ApiStatus";
 import { cn } from "@/lib/cn";
 
 import { Logo } from "./Logo";
@@ -47,7 +48,10 @@ export function Sidebar() {
       </nav>
       <div className="mt-auto rounded-2xl border border-line bg-cyan-300/5 p-4">
         <p className="font-display text-[10px] tracking-[0.25em] text-accent uppercase">Beta</p>
-        <p className="mt-1 text-xs text-muted">You are looking at demo data.</p>
+        <p className="mt-1 text-xs text-muted">Groups and expenses are demo data.</p>
+        <div className="mt-2">
+          <ApiStatus />
+        </div>
       </div>
     </aside>
   );

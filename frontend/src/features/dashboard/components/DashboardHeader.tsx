@@ -5,8 +5,10 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { useAppSession } from "@/features/session/AppSession";
 
-export function DashboardHeader({ userName }: { userName: string }) {
+export function DashboardHeader() {
+  const { me } = useAppSession();
   const [notice, setNotice] = useState(false);
 
   return (
@@ -17,7 +19,7 @@ export function DashboardHeader({ userName }: { userName: string }) {
             Dashboard
           </p>
           <h1 className="mt-1 truncate text-2xl font-bold sm:text-3xl">
-            Welcome back, <span className="text-gradient">{userName}</span>
+            Welcome back, <span className="text-gradient">{me?.name ?? "…"}</span>
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -30,7 +32,7 @@ export function DashboardHeader({ userName }: { userName: string }) {
             title="Profile"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-cyan-300/40 bg-gradient-to-br from-cyan-400/30 to-blue-600/30 font-semibold shadow-[0_0_18px_rgb(34_211_238/0.35)]"
           >
-            {userName[0]}
+            {me?.name[0]?.toUpperCase() ?? "…"}
           </Link>
         </div>
       </div>

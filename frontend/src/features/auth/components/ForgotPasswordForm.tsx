@@ -6,18 +6,21 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
+import { config } from "@/lib/config";
+import { useForm } from "@/lib/useForm";
 
-import { useAuthForm } from "../lib/useAuthForm";
+import { sendResetLink } from "../api";
 import { validateForgotPassword } from "../lib/validation";
 import type { ForgotPasswordValues } from "../types";
 
 export function ForgotPasswordForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const { pending, field, onSubmit } = useAuthForm<ForgotPasswordValues>(
+  const { formError, pending, field, onSubmit } = useForm<ForgotPasswordValues>(
     { email: "" },
     validateForgotPassword,
     async ({ email }) => {
-      // TODO: call the "send reset link" API once the backend has one.
+      setSentTo(null);
+      if (config.authEnabled) await sendResetLink(email);
       setSentTo(email.trim());
     },
   );
@@ -34,10 +37,11 @@ export function ForgotPasswordForm() {
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Sending…" : "Send reset link"}
       </Button>
+      {formError ? <Alert tone="error">{formError.message}</Alert> : null}
       {sentTo ? (
         <Alert>
-          If an account exists for <strong>{sentTo}</strong>, we will send a reset link. (Not
-          connected to the backend yet.)
+          If an account exists for <strong>{sentTo}</strong>, we sent a reset link.
+          {config.authEnabled ? null : " (Demo: no email is sent.)"}
         </Alert>
       ) : null}
       <p className="pt-2 text-center text-sm text-muted">

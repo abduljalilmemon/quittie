@@ -17,7 +17,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
-      <DashboardHeader userName={data.userName} />
+      <DashboardHeader />
       <StatCards {...totals} />
       <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-5">
         <div className="min-w-0 space-y-4 sm:space-y-6 xl:col-span-3">

@@ -29,7 +29,6 @@ export type Settlement = {
 };
 
 export type DashboardData = {
-  userName: string;
   groups: GroupSummary[];
   recentExpenses: Expense[];
   settlements: Settlement[];

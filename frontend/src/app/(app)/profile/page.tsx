@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Avatar } from "@/components/ui/Avatar";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { ComingSoonButton } from "@/components/ui/ComingSoonButton";
+import { LogOutButton } from "@/features/auth/components/LogOutButton";
+import { PaymentDetails } from "@/features/profile/components/PaymentDetails";
+import { ProfileCard } from "@/features/profile/components/ProfileCard";
 import { myTotals } from "@/lib/demo/balances";
-import { ME, expenses, groups, personById } from "@/lib/demo/data";
+import { ME, expenses, groups } from "@/lib/demo/data";
 import { formatCents } from "@/lib/money";
 
 export const metadata: Metadata = {
@@ -15,7 +16,6 @@ export const metadata: Metadata = {
 };
 
 export default function ProfilePage() {
-  const me = personById(ME);
   const myGroups = groups.filter((g) => g.memberIds.includes(ME));
   const paidByMe = expenses.filter((e) => e.paidBy === ME);
   const { owedToYou, youOwe } = myTotals();
@@ -31,21 +31,7 @@ export default function ProfilePage() {
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader eyebrow="Profile" title="Your profile" />
 
-      <section className="glass glow-edge flex flex-col items-center gap-4 rounded-3xl p-6 text-center sm:flex-row sm:p-8 sm:text-left">
-        <Avatar name={me.name} size="lg" className="shadow-[0_0_40px_rgb(34_211_238/0.45)]" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-gradient text-2xl font-bold">{me.name}</h2>
-          <p className="text-sm text-muted">{me.email}</p>
-          <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-xs text-accent">
-            <span className="h-1.5 w-1.5 rounded-full bg-neon" /> Member since Sep 2026
-          </p>
-        </div>
-        <ComingSoonButton
-          label="Edit profile"
-          variant="secondary"
-          message="Editing your profile is coming soon."
-        />
-      </section>
+      <ProfileCard />
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
@@ -57,21 +43,7 @@ export default function ProfilePage() {
       </ul>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card title="Payment details">
-          <p className="mb-3 text-xs text-muted">
-            Group members see these when they pay you back.
-          </p>
-          <dl className="space-y-3 text-sm">
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] p-3">
-              <dt className="text-muted">IBAN</dt>
-              <dd className="font-mono">DE89 •••• •••• 3000</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] p-3">
-              <dt className="text-muted">PayPal.me</dt>
-              <dd className="font-mono">{me.paypalMe ? `paypal.me/${me.paypalMe}` : "Not added"}</dd>
-            </div>
-          </dl>
-        </Card>
+        <PaymentDetails />
 
         <Card title="Your groups">
           <ul className="space-y-2">
@@ -95,9 +67,7 @@ export default function ProfilePage() {
         <ButtonLink href="/settings" variant="secondary">
           ⚙ Settings
         </ButtonLink>
-        <ButtonLink href="/login" variant="secondary">
-          Log out
-        </ButtonLink>
+        <LogOutButton />
       </div>
     </div>
   );

@@ -3,28 +3,35 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
+import { config } from "@/lib/config";
+import { useForm } from "@/lib/useForm";
 
-import { useAuthForm } from "../lib/useAuthForm";
+import { signUp } from "../api";
+import { rememberSignupEmail } from "../lib/signupEmail";
 import { MIN_PASSWORD_LENGTH, validateSignup } from "../lib/validation";
 import type { SignupValues } from "../types";
 
 export function SignupForm() {
   const router = useRouter();
-  const { pending, field, onSubmit } = useAuthForm<SignupValues>(
+  const { formError, pending, field, onSubmit } = useForm<SignupValues>(
     { name: "", email: "", password: "", confirmPassword: "" },
     validateSignup,
-    async () => {
-      // TODO: call the signup API once the backend has one. For now, go straight
-      // to the "check your inbox" page that the real flow will show.
+    async ({ name, email, password }) => {
+      if (config.authEnabled && (await signUp(name, email, password))) {
+        router.push("/dashboard");
+        return;
+      }
+      rememberSignupEmail(email);
       router.push("/verify-email");
     },
   );
 
   return (
     <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
-      <FormField label="Name" autoComplete="name" placeholder="Your name" {...field("name")} />
+      <FormField label="Name" autoComplete="name" placeholder="Your name" maxLength={50} {...field("name")} />
       <FormField
         label="Email"
         type="email"
@@ -46,6 +53,7 @@ export function SignupForm() {
         placeholder="Type it again"
         {...field("confirmPassword")}
       />
+      {formError ? <Alert tone="error">{formError.message}</Alert> : null}
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Creating account…" : "Sign up"}
       </Button>

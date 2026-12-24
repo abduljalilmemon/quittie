@@ -15,7 +15,6 @@ import type { DashboardData } from "./types";
 
 export async function getDashboardData(): Promise<DashboardData> {
   return {
-    userName: personById(ME).name,
     groups: groups.map((g) => ({
       id: g.id,
       name: g.name,

@@ -24,12 +24,10 @@ export function generateStaticParams() {
   return groups.map((g) => ({ groupId: g.id }));
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/groups/[groupId]">): Promise<Metadata> {
-  const { groupId } = await params;
-  return { title: groupById(groupId)?.name ?? "Group" };
-}
+// Static, not the group's name: the page only renders after the login check in the browser.
+export const metadata: Metadata = {
+  title: "Group",
+};
 
 export default async function GroupPage({ params }: PageProps<"/groups/[groupId]">) {
   const { groupId } = await params;

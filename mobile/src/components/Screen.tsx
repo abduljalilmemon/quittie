@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors, space } from "@/theme";
@@ -13,20 +13,31 @@ type Props = {
 /** Every screen starts with this: safe-area insets, the mist background, the usual padding. */
 export function Screen({ children, scroll = true }: Props) {
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      {scroll ? (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={[styles.content, styles.fill]}>{children}</View>
-      )}
+    <SafeAreaView style={styles.fill} edges={["top", "left", "right"]}>
+      <KeyboardShift>
+        {scroll ? (
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={[styles.content, styles.grow]}>{children}</View>
+        )}
+      </KeyboardShift>
     </SafeAreaView>
   );
 }
 
+/** Moves the content up when the keyboard opens, so the field you type in stays visible. */
+export function KeyboardShift({ children }: { children: ReactNode }) {
+  return (
+    <KeyboardAvoidingView style={styles.grow} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
+
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  fill: { flex: 1, backgroundColor: colors.background },
+  grow: { flex: 1 },
   content: { padding: space.xl, gap: space.xl },
-  fill: { flex: 1 },
 });

@@ -24,11 +24,15 @@ const unreachable = () =>
 async function toApiError(response: Response): Promise<ApiError> {
   const body = await response.json().catch(() => null);
   const error = body?.error;
+  // Some of the backend's field messages start with "Value error, ", which says nothing to users.
+  const fields = Object.entries((error?.fields ?? {}) as Record<string, string>).map(
+    ([name, text]) => [name, text.replace(/^Value error, /, "")],
+  );
   return new ApiError(
     response.status,
     error?.code ?? "error",
     error?.message ?? "Something went wrong. Please try again.",
-    error?.fields,
+    Object.fromEntries(fields),
   );
 }
 

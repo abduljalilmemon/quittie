@@ -38,6 +38,7 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/groups.py` | `GET`/`POST /groups`, `GET`/`PATCH /groups/{id}`, balances from the expenses |
 | `app/invites.py` | Invite links: create, preview (no login), accept |
 | `app/logs.py` | Hides invite tokens in logged paths, also in uvicorn's access log |
+| `app/monitoring.py` | Sentry error tracking, off without `SENTRY_DSN`. Sends only the error type and stack trace: no messages, request data, names, emails, IBANs or invite links |
 | `app/expenses.py` | Expenses: create, list (paged), replace, delete. Shares come from `app/money.py` |
 | `app/balances.py` | Group balances, suggested transfers (`app/debts.py`) and `GET /dashboard` |
 | `app/bank_account.py` | `PUT`/`DELETE /me/bank-account` (IBAN checked, never logged) |
@@ -50,6 +51,7 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/payments/` | GiroCode payload and QR image, PayPal.me link (`area:platform`) |
 | `migrations/` | Alembic migrations. New one: `uv run alembic revision --autogenerate -m "..."` |
 | `scripts/make_girocode.py` | Makes a GiroCode PNG to scan with a banking app: `uv run python -m scripts.make_girocode`. Output in `girocodes/` (git-ignored, contains an IBAN: delete after use) |
+| `scripts/weekly_metrics.py` | Weekly totals (users, groups, expenses, settle-ups), counts only, read-only: `uv run python -m scripts.weekly_metrics --weeks 4`. Uses `DATABASE_URL` |
 | `tests/` | pytest |
 
 ## Rules

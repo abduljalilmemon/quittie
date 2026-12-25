@@ -2,7 +2,8 @@ import { config } from "./config";
 import { getSupabase } from "./supabase";
 import { FormError } from "./useForm";
 
-const TIMEOUT_MS = 15_000;
+// The free server sleeps when nobody uses it and needs about a minute to wake up.
+const TIMEOUT_MS = 75_000;
 const RETRY_AFTER_MS = 1_000;
 
 /** An error from the backend, in the format of docs/api.md. Status 0: no answer at all. */
@@ -24,13 +25,29 @@ const unreachable = () =>
 async function toApiError(response: Response): Promise<ApiError> {
   const body = await response.json().catch(() => null);
   const error = body?.error;
+  // Some of the backend's field messages start with "Value error, ", which says nothing to users.
+  const fields = Object.entries((error?.fields ?? {}) as Record<string, string>).map(
+    ([name, text]) => [name, text.replace(/^Value error, /, "")],
+  );
   return new ApiError(
     response.status,
     error?.code ?? "error",
     error?.message ?? "Something went wrong. Please try again.",
-    error?.fields,
+    Object.fromEntries(fields),
   );
 }
+
+/**
+ * For .catch() after apiFetch: puts the API's field messages under the form's names, so they
+ * show at the right input.
+ */
+export const renameFields =
+  (names: Record<string, string>) =>
+  (err: unknown): never => {
+    if (!(err instanceof ApiError)) throw err;
+    const fields = Object.entries(err.fields).map(([name, text]) => [names[name] ?? name, text]);
+    throw new ApiError(err.status, err.code, err.message, Object.fromEntries(fields));
+  };
 
 let onLoginRefused: (() => void) | null = null;
 

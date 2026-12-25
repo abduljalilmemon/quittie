@@ -78,7 +78,7 @@ export async function apiFetch<T>(
   }
   if (login && response.status === 401) onLoginRefused?.();
   if (!response.ok) throw await toApiError(response);
-  return response.json();
+  return response.status === 204 ? (undefined as T) : response.json();
 }
 
 /** GET /health: true if the API runs and can reach its database. */

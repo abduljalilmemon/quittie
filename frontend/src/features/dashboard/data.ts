@@ -1,5 +1,5 @@
 // Dashboard data, built from the shared demo data in @/lib/demo.
-// Replace with a real API call (features/dashboard/api.ts) once the backend has one.
+// With login, ./api.ts loads the same shape from GET /dashboard.
 
 import { myGroupBalance, myShareOf, myTotals, myTransfers } from "@/lib/demo/balances";
 import {
@@ -15,6 +15,7 @@ import type { DashboardData } from "./types";
 
 export async function getDashboardData(): Promise<DashboardData> {
   return {
+    totals: myTotals(),
     groups: groups.map((g) => ({
       id: g.id,
       name: g.name,
@@ -37,11 +38,9 @@ export async function getDashboardData(): Promise<DashboardData> {
       id: `${t.groupId}-${t.from}-${t.to}`,
       direction: t.from === ME ? "you-owe" : "owes-you",
       person: personById(t.from === ME ? t.to : t.from).name,
+      groupId: t.groupId,
+      groupName: groupById(t.groupId)?.name ?? "",
       amountCents: t.amountCents,
     })),
   };
-}
-
-export function getTotals() {
-  return myTotals();
 }

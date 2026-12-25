@@ -22,6 +22,9 @@ export function SettleUp({ settlements }: { settlements: Settlement[] }) {
         </Link>
       }
     >
+      {settlements.length === 0 ? (
+        <p className="text-sm text-muted">You are settled up. 🎉</p>
+      ) : null}
       <ul className="space-y-2">
         {settlements.map((s) => {
           const youOwe = s.direction === "you-owe";
@@ -53,6 +56,7 @@ export function SettleUp({ settlements }: { settlements: Settlement[] }) {
                 >
                   {formatCents(s.amountCents)}
                 </span>
+                <span className="block truncate text-xs text-muted">{s.groupName}</span>
               </span>
               <Button
                 type="button"

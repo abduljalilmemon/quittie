@@ -51,7 +51,7 @@ export function Sidebar() {
         <p className="font-display text-[10px] tracking-[0.25em] text-accent uppercase">Beta</p>
         <p className="mt-1 text-xs text-muted">
           {config.authEnabled
-            ? "Expenses and settle up are still demo data."
+            ? "Paying and recording payments is coming soon."
             : "You are looking at demo data."}
         </p>
         <div className="mt-2">

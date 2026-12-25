@@ -14,7 +14,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {/* Phones don't have the sidebar, which says the same. */}
           <p className="mb-3 text-xs text-muted lg:hidden">
             {config.authEnabled
-              ? "Beta: expenses and settle up are still demo data."
+              ? "Beta: paying and recording payments is coming soon."
               : "Beta: you are looking at demo data."}
           </p>
           {children}

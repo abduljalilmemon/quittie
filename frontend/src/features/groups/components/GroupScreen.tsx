@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { LoadState } from "@/components/ui/LoadState";
 import { getBalances, getTransfers } from "@/features/expenses/api";
 import { ExpenseList } from "@/features/expenses/components/ExpenseList";
+import { PaymentList } from "@/features/settle-up/components/PaymentList";
 import { useLoad } from "@/lib/useLoad";
 
 import { createInvite, getGroup, updateGroup } from "../api";
@@ -110,8 +111,9 @@ function GroupView({ group, onChange }: { group: Group; onChange: (group: Group)
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
-        <div className="min-w-0 xl:col-span-3">
+        <div className="min-w-0 space-y-6 xl:col-span-3">
           <ExpenseList groupId={group.id} onChanged={money.retry} />
+          <PaymentList groupId={group.id} onChanged={money.retry} />
         </div>
         <div className="min-w-0 space-y-6 xl:col-span-2">
           {money.data ? (

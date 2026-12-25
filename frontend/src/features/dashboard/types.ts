@@ -18,6 +18,7 @@ export type Settlement = {
   /** "you-owe": you pay them. "owes-you": they pay you. */
   direction: "you-owe" | "owes-you";
   person: string;
+  personId: string;
   groupId: string;
   groupName: string;
   amountCents: number;

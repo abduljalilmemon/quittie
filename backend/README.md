@@ -38,6 +38,9 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/groups.py` | `GET`/`POST /groups`, `GET`/`PATCH /groups/{id}`, balances from the expenses |
 | `app/invites.py` | Invite links: create, preview (no login), accept |
 | `app/logs.py` | Hides invite tokens in logged paths, also in uvicorn's access log |
+| `app/receipts.py` | `POST /receipts/scan`: daily limits, checks every value the AI returns. Never creates an expense |
+| `app/receipt_photo.py` | Checks a receipt photo (type from its bytes, pixel caps), shrinks it and strips all metadata, in memory, one at a time |
+| `app/receipt_reader.py` | Reads the photo with the Claude API (structured output, no tools). Off without `ANTHROPIC_API_KEY`; tests use a fake |
 | `app/monitoring.py` | Sentry error tracking, off without `SENTRY_DSN`. Sends only the error type and stack trace: no messages, request data, names, emails, IBANs or invite links |
 | `app/expenses.py` | Expenses: create, list (paged), replace, delete. Shares come from `app/money.py` |
 | `app/balances.py` | Group balances, suggested transfers (`app/debts.py`) and `GET /dashboard` |

@@ -19,6 +19,7 @@ from app.logs import install_log_redaction
 from app.me import router as me_router
 from app.monitoring import init_sentry
 from app.payment_details import router as payment_details_router
+from app.receipts import router as receipts_router
 from app.settings import settings
 from app.settlements import router as settlements_router
 
@@ -44,6 +45,7 @@ app.include_router(bank_account_router)
 app.include_router(delete_account_router)
 app.include_router(settlements_router)
 app.include_router(payment_details_router)
+app.include_router(receipts_router)
 
 
 @app.get("/health")

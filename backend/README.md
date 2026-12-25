@@ -9,10 +9,12 @@ Live on Render (database on Neon): https://quittie.onrender.com/health. Setup an
 Needs [uv](https://docs.astral.sh/uv/) and Docker. From `backend/`:
 
 ```sh
-docker compose up -d --wait               # start Postgres
+docker compose up -d --wait               # start Postgres 18
 uv run alembic upgrade head               # apply migrations (installs Python 3.12 and deps on first run)
 uv run uvicorn app.main:app --reload      # API on http://localhost:8000, try /health and /docs
 ```
+
+Since the move to Postgres 18 (like Neon), the local database lives in a new Docker volume, `backend_pgdata18`, and starts empty: run the migrations again. An older Postgres 17 database stays untouched in `backend_pgdata`.
 
 Settings come from environment variables (see `app/settings.py`). The defaults match `docker-compose.yml`, so `.env` is optional locally. Copy `.env.example` to `.env` to change them. `SUPABASE_SECRET_KEY` is only needed for `DELETE /me`; without it everything else works. It's a server secret: set it in the hosting's secrets, never in a file in git or in the web app.
 

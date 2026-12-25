@@ -1,7 +1,7 @@
 # Local development database only. Not for staging or production.
 services:
   db:
-    image: postgres:17
+    image: postgres:18  # the same major version as Neon
     environment:
       POSTGRES_USER: quittie
       POSTGRES_PASSWORD: quittie
@@ -9,7 +9,9 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Postgres 18 keeps its data in /var/lib/postgresql/18/docker, so the volume goes
+      # one level up. A new volume name: the old Postgres 17 volume (pgdata) is left alone.
+      - pgdata18:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U quittie -d quittie"]
       interval: 2s
@@ -17,4 +19,4 @@ services:
       retries: 15
 
 volumes:
-  pgdata:
+  pgdata18:

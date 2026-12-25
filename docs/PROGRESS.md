@@ -9,7 +9,7 @@ Last updated: 25 Dec 2026
 **Week 0: Holidays** (21 Dec 2026 – 3 Jan 2027): repo foundation and kickoff prep.
 
 - **The backend is live since 24 Dec 2026** on Render with its database on Neon: https://quittie.onrender.com/health (sleeps after 15 quiet minutes, then takes about a minute to wake up).
-- **The web app (https://quittie.vercel.app) and the backend are not connected yet.** The web app still shows demo data.
+- **The web app (https://quittie.vercel.app) uses the backend since 25 Dec 2026**: groups, invites, expenses, balances and settle-up suggestions. Paying, recording payments, the bank account and receipt scanning aren't in the web app yet.
 - **Sentry and receipt scanning are built (#62) but off** until `SENTRY_DSN` and `ANTHROPIC_API_KEY` are set on Render.
 
 ## Done
@@ -38,6 +38,7 @@ Last updated: 25 Dec 2026
 | 25 Dec 2026 | [#65](https://github.com/abduljalilmemon/quittie/pull/65) | Mobile skeleton (Danish): Expo app in `mobile/`: Expo Router, theme from the mobile design, shared UI components, money formatting and parsing in integer cents, tests |
 | 25 Dec 2026 | [#66](https://github.com/abduljalilmemon/quittie/pull/66) | Mobile app (Danish): Supabase login, sign-up, password reset and email links, profile from `GET /me`, backend client with timeout for Render's cold start |
 | 25 Dec 2026 | [#64](https://github.com/abduljalilmemon/quittie/pull/64) | Web app (Shaheryar): expenses, balances and dashboard from the API |
+| 25 Dec 2026 | [#62](https://github.com/abduljalilmemon/quittie/pull/62) | Sentry without personal data, a read-only weekly metrics script, and receipt scanning with the Claude API (reviewed as [#63](https://github.com/abduljalilmemon/quittie/pull/63)). Part of #20, #31, #35 |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
@@ -45,7 +46,7 @@ Last updated: 25 Dec 2026
 
 | PR | What |
 | --- | --- |
-| [#62](https://github.com/abduljalilmemon/quittie/pull/62) | Sentry without personal data, a read-only weekly metrics script, and receipt scanning with the Claude API (reviewed as [#63](https://github.com/abduljalilmemon/quittie/pull/63), merged into #62). Part of #20, #31, #35 |
+| — | Nothing open |
 
 ## Next up
 
@@ -57,11 +58,13 @@ Last updated: 25 Dec 2026
 - [x] Auth decided: Supabase Auth (23 Dec)
 - [ ] Project board (To do, In progress, Done) with all issues
 - [x] Backend live on Render, database on Neon (24 Dec, [deployment.md](deployment.md))
-- [ ] Connect the web app to the backend: `NEXT_PUBLIC_API_URL` on Vercel, `CORS_ORIGINS` and `WEB_APP_URL` on Render
-- [ ] Before the beta: our own email sender for Supabase, the same Postgres version locally, in CI and on Neon, a backup plan ([deployment.md](deployment.md#open-points-before-the-beta-31-jan))
+- [x] Connect the web app to the backend: `NEXT_PUBLIC_API_URL` on Vercel, `CORS_ORIGINS` and `WEB_APP_URL` on Render (25 Dec)
+- [x] Postgres 18 locally and in CI, like Neon (25 Dec)
+- [ ] Before the beta: our own email sender for Supabase, a backup plan ([deployment.md](deployment.md#open-points-before-the-beta-31-jan))
 - [ ] Ask for the bank account holder's name, not a nickname (Verification of Payee): [#40](https://github.com/abduljalilmemon/quittie/issues/40)
 - [ ] After #62: set `SENTRY_DSN` and `ANTHROPIC_API_KEY` on Render
 - [ ] Web app: receipt scan screen, with the privacy notice before the first scan (`docs/api.md`, "Receipt scan")
+- [ ] Decide if we pay for receipt scans: each scan sent to the Claude API costs money (capped by `RECEIPT_SCANS_PER_DAY`)
 - [ ] GiroCode in a banking app with reference text and umlauts, and the web app on a real iPhone: [#21](https://github.com/abduljalilmemon/quittie/issues/21)
 
 ## Blockers / decisions

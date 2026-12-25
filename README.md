@@ -23,7 +23,6 @@
 
 > [!NOTE]
 > The API runs on a free server. It sleeps after 15 quiet minutes, and the first request after that takes about a minute to wake it up.
-> The web app and the API are not connected yet, so the web app shows demo data for now.
 
 ## The pizza problem
 
@@ -87,14 +86,14 @@ The API does everything below. The web app is still catching up: the last column
 | Sign up and log in with email | ✅ | ✅ |
 | Groups: create, rename | ✅ | ✅ |
 | Invite links: create, join | ✅ | ✅ |
-| Expenses, split equally or by exact amounts | ✅ | Not yet (demo list only) |
+| Expenses, split equally or by exact amounts | ✅ | ✅ Add, change, delete |
 | Balances per group | ✅ | ✅ |
-| Fewest payments to settle a group | ✅ | Not yet (demo only) |
+| Fewest payments to settle a group | ✅ | ✅ |
 | PayPal.me name in your profile | ✅ | ✅ |
 | Bank account for GiroCode | ✅ | Not yet |
-| Pay back with GiroCode or PayPal.me | ✅ | Not yet (placeholder) |
-| Settle up: mark a payment as done | ✅ | Not yet (demo, not saved) |
-| Delete your account | ✅ | Not yet (demo) |
+| Pay back with GiroCode or PayPal.me | ✅ | Not yet |
+| Settle up: mark a payment as done | ✅ | Not yet |
+| Delete your account | ✅ | Not yet |
 | Scan a receipt photo to fill in an expense (off without an AI key) | ✅ | Not yet |
 
 Euro only for now. Payment reminders may come later ([plan](docs/PLAN.md)).
@@ -109,7 +108,7 @@ Euro only for now. Payment reminders may come later ([plan](docs/PLAN.md)).
 flowchart LR
     phone["Phone or laptop browser"] --> web["Web app<br/>Next.js on Vercel"]
     web -- "log in" --> auth["Supabase Auth"]
-    web -. "API calls with the login token<br/>(not connected yet)" .-> api["Backend<br/>FastAPI on Render"]
+    web -- "API calls with the login token" --> api["Backend<br/>FastAPI on Render"]
     api -- "checks the token" --> auth
     api --> db[("PostgreSQL<br/>on Neon")]
     api -. "receipt photos<br/>(only with a key)" .-> claude["Claude API"]

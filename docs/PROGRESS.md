@@ -46,6 +46,7 @@ Last updated: 25 Dec 2026
 | PR | What |
 | --- | --- |
 | [#62](https://github.com/abduljalilmemon/quittie/pull/62) | Sentry without personal data, a read-only weekly metrics script, and receipt scanning with the Claude API (reviewed as [#63](https://github.com/abduljalilmemon/quittie/pull/63), merged into #62). Part of #20, #31, #35 |
+| [#69](https://github.com/abduljalilmemon/quittie/pull/69) | Mobile app (Danish): home with totals, suggested transfers and your groups from `GET /dashboard`, new group, group screen with everyone's balance |
 
 ## Next up
 

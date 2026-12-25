@@ -95,8 +95,9 @@ The API does everything below. The web app is still catching up: the last column
 | Pay back with GiroCode or PayPal.me | ✅ | Not yet (placeholder) |
 | Settle up: mark a payment as done | ✅ | Not yet (demo, not saved) |
 | Delete your account | ✅ | Not yet (demo) |
+| Scan a receipt photo to fill in an expense (off without an AI key) | ✅ | Not yet |
 
-Euro only for now. Receipt scanning and payment reminders may come later ([plan](docs/PLAN.md)).
+Euro only for now. Payment reminders may come later ([plan](docs/PLAN.md)).
 
 ---
 
@@ -111,6 +112,8 @@ flowchart LR
     web -. "API calls with the login token<br/>(not connected yet)" .-> api["Backend<br/>FastAPI on Render"]
     api -- "checks the token" --> auth
     api --> db[("PostgreSQL<br/>on Neon")]
+    api -. "receipt photos<br/>(only with a key)" .-> claude["Claude API"]
+    api -. "errors, no personal data<br/>(only with a DSN)" .-> sentry["Sentry"]
 ```
 
 Everything runs on free plans. The backend and the database are in Frankfurt. Why we chose this: [docs/deployment.md](docs/deployment.md).
@@ -121,6 +124,7 @@ Everything runs on free plans. The backend and the database are in Frankfurt. Wh
 - **Backend:** FastAPI on Python 3.12, SQLAlchemy, Alembic, PostgreSQL. Packages with [uv](https://docs.astral.sh/uv/).
 - **Login:** Supabase Auth. The backend checks the login tokens.
 - **Money:** always whole cents, never floats ([docs/money-rules.md](docs/money-rules.md)).
+- **Optional:** [Sentry](https://sentry.io) for backend errors, the [Claude API](https://platform.claude.com/docs) for receipt scanning. Both are off until their key is set.
 - **CI:** GitHub Actions runs lint and tests for the backend and a lint and build for the web app on every pull request.
 
 ### Team
@@ -129,7 +133,7 @@ Everything runs on free plans. The backend and the database are in Frankfurt. Wh
 | --- | --- | --- |
 | Shaheryar ([@ShaheryarScriptsX](https://github.com/ShaheryarScriptsX)) | Web app | [`frontend/`](frontend/) |
 | Jay ([@abduljalilmemon](https://github.com/abduljalilmemon)) | Backend, money logic, payments, hosting | [`backend/`](backend/), [`docs/`](docs/), [`scripts/`](scripts/) |
-| Danish ([@danishhafeez322](https://github.com/danishhafeez322)) | Mobile app (Android first, after the web beta) | `mobile/` (not started yet) |
+| Danish ([@danishhafeez322](https://github.com/danishhafeez322)) | Mobile app (Android first, after the web beta) | [`mobile/`](mobile/) |
 
 Quittie is a student project at BTU Cottbus.
 
@@ -170,6 +174,11 @@ Both apps read their settings from environment variables. The `.env.example` fil
 | `SUPABASE_SECRET_KEY` | Supabase secret key. Only `DELETE /me` uses it. A server secret: never in the web app or in git | Leave empty: everything except `DELETE /me` works |
 | `WEB_APP_URL` | Web app address. Invite links point to it | `http://localhost:3000` (default) |
 | `CORS_ORIGINS` | Web addresses allowed to call the API, comma-separated | `http://localhost:3000` (default) |
+| `SENTRY_DSN` | Sentry project key for backend errors. Only the error type and stack trace are sent, never request data or personal data | Leave empty: Sentry is off |
+| `SENTRY_ENVIRONMENT` | Tells staging and production apart in Sentry | `production` (default) |
+| `ANTHROPIC_API_KEY` | Claude API key for receipt scanning. A server secret: never in the web app or in git | Leave empty: scanning answers 503 and sends nothing |
+| `RECEIPT_SCANS_PER_USER_PER_DAY`, `RECEIPT_SCANS_PER_DAY` | Daily scan limits per user and for all users together (Berlin days). The second one caps the AI cost | `10` and `100` (defaults) |
+| `RECEIPT_MAX_BYTES`, `RECEIPT_MAX_MEGAPIXELS`, `RECEIPT_SCAN_MODEL` | Photo size limits and the Claude model | Defaults in `backend/.env.example` |
 
 **Web app** (`frontend/.env.local`, copy `frontend/.env.example`):
 

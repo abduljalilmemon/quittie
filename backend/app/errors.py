@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.logs import redact
+from app.monitoring import capture_error
 
 logger = logging.getLogger(__name__)
 
@@ -97,4 +98,5 @@ def install_error_handlers(app: FastAPI) -> None:
                 request.method,
                 redact(request.url.path),
             )
+            capture_error(exc)  # Sentry, if on: type and stack trace only (app/monitoring.py)
             return error_response(500, "internal_error", "Something went wrong on our side.")

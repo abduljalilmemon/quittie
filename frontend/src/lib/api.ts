@@ -61,11 +61,17 @@ async function accessToken(): Promise<string> {
 
 /**
  * Calls the backend, as the logged-in user unless `login` is false.
+ * `body` is sent as JSON, a File as it is.
  * Throws ApiError for every failure.
  */
 export async function apiFetch<T>(
   path: string,
-  { method = "GET", body, login = true }: { method?: string; body?: unknown; login?: boolean } = {},
+  {
+    method = "GET",
+    body,
+    login = true,
+    timeoutMs = TIMEOUT_MS,
+  }: { method?: string; body?: unknown; login?: boolean; timeoutMs?: number } = {},
 ): Promise<T> {
   const token = login ? await accessToken() : null;
 
@@ -74,10 +80,11 @@ export async function apiFetch<T>(
       method,
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(body === undefined || body instanceof File ? {} : { "Content-Type": "application/json" }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      // For a File, fetch sets the Content-Type itself.
+      body: body === undefined || body instanceof File ? body : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
     }).catch(() => {
       throw unreachable();
     });

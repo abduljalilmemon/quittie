@@ -129,7 +129,7 @@ Everything runs on free plans. The backend and the database are in Frankfurt. Wh
 | --- | --- | --- |
 | Shaheryar ([@ShaheryarScriptsX](https://github.com/ShaheryarScriptsX)) | Web app | [`frontend/`](frontend/) |
 | Jay ([@abduljalilmemon](https://github.com/abduljalilmemon)) | Backend, money logic, payments, hosting | [`backend/`](backend/), [`docs/`](docs/), [`scripts/`](scripts/) |
-| Danish ([@danishhafeez322](https://github.com/danishhafeez322)) | Mobile app (Android first, after the web beta) | `mobile/` (not started yet) |
+| Danish ([@danishhafeez322](https://github.com/danishhafeez322)) | Mobile app (Android first, after the web beta) | [`mobile/`](mobile/) |
 
 Quittie is a student project at BTU Cottbus.
 

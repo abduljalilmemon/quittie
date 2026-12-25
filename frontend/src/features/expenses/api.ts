@@ -2,7 +2,7 @@ import { apiFetch } from "@/lib/api";
 
 import type { Balance, Expense, ExpenseInput, ExpensePage, Person, Transfer } from "./types";
 
-type PersonResponse = { id: string; name: string; deleted?: boolean };
+export type PersonResponse = { id: string; name: string; deleted?: boolean };
 
 export type ExpenseResponse = {
   id: string;
@@ -24,7 +24,7 @@ export type TransferResponse = {
   amount_cents: number;
 };
 
-const toPerson = (r: PersonResponse): Person => ({
+export const toPerson = (r: PersonResponse): Person => ({
   id: r.id,
   name: r.name,
   deleted: r.deleted ?? false,

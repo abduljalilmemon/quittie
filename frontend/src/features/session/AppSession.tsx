@@ -14,17 +14,28 @@ import {
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { logOut } from "@/features/auth/api";
-import { getMe, updateMe } from "@/features/profile/api";
-import type { Me, MeUpdate } from "@/features/profile/types";
+import {
+  deleteBankAccount,
+  deleteMe,
+  getMe,
+  putBankAccount,
+  updateMe,
+} from "@/features/profile/api";
+import type { BankAccount, Me, MeUpdate } from "@/features/profile/types";
 import { ApiError, setOnLoginRefused } from "@/lib/api";
 import { config } from "@/lib/config";
 import { ME, personById } from "@/lib/demo/data";
 import { getSupabase } from "@/lib/supabase";
+import { FormError } from "@/lib/useForm";
 
 type AppSessionValue = {
   /** null while GET /me is loading or after it failed. */
   me: Me | null;
   saveMe: (update: MeUpdate) => Promise<void>;
+  saveBankAccount: (account: BankAccount) => Promise<void>;
+  removeBankAccount: () => Promise<void>;
+  /** Deletes the account for good, then goes to /login. */
+  deleteAccount: () => Promise<void>;
 };
 
 const AppSessionContext = createContext<AppSessionValue | null>(null);
@@ -44,14 +55,24 @@ export function AppSession({ children }: { children: ReactNode }) {
   );
 }
 
+const notInDemo = async () => {
+  throw new FormError("This doesn't work in the demo.");
+};
+
 // Without the Supabase settings: the demo user, and changes stay in memory.
 function DemoSession({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me>(() => {
     const { id, name, email, paypalMe } = personById(ME);
-    return { id, name, email, paypalMe: paypalMe ?? null };
+    return { id, name, email, paypalMe: paypalMe ?? null, bankAccount: null };
   });
   const value = useMemo(
-    () => ({ me, saveMe: async (update: MeUpdate) => setMe((m) => ({ ...m, ...update })) }),
+    () => ({
+      me,
+      saveMe: async (update: MeUpdate) => setMe((m) => ({ ...m, ...update })),
+      saveBankAccount: notInDemo,
+      removeBankAccount: notInDemo,
+      deleteAccount: notInDemo,
+    }),
     [me],
   );
   return <AppSessionContext value={value}>{children}</AppSessionContext>;
@@ -64,7 +85,8 @@ function LiveSession({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const expired = useRef(false);
+  // Why the login ended, for the message on /login. null: the user logged out.
+  const ended = useRef<"expired" | "deleted" | null>(null);
 
   useEffect(() => {
     const { data } = getSupabase().auth.onAuthStateChange((_event, session) =>
@@ -74,14 +96,14 @@ function LiveSession({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (userId) expired.current = false;
-    if (userId === null) router.replace(expired.current ? "/login?expired=1" : "/login");
+    if (userId) ended.current = null;
+    if (userId === null) router.replace(ended.current ? `/login?${ended.current}=1` : "/login");
   }, [userId, router]);
 
   // 401: the backend refuses this login, so end it. Other errors (503, offline) keep it.
   useEffect(() => {
     setOnLoginRefused(() => {
-      expired.current = true;
+      ended.current ??= "expired";
       void logOut();
     });
     return () => setOnLoginRefused(null);
@@ -113,6 +135,20 @@ function LiveSession({ children }: { children: ReactNode }) {
       me: currentMe,
       saveMe: async (update: MeUpdate) => {
         setMe(await updateMe(update));
+      },
+      saveBankAccount: async (account: BankAccount) => {
+        const bankAccount = await putBankAccount(account);
+        setMe((m) => m && { ...m, bankAccount });
+      },
+      removeBankAccount: async () => {
+        await deleteBankAccount();
+        setMe((m) => m && { ...m, bankAccount: null });
+      },
+      deleteAccount: async () => {
+        await deleteMe();
+        ended.current = "deleted";
+        setMe(null);
+        await logOut();
       },
     }),
     [currentMe],

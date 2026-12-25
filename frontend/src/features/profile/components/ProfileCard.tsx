@@ -12,6 +12,7 @@ import { config } from "@/lib/config";
 import { useForm, type FieldErrors } from "@/lib/useForm";
 
 import type { Me } from "../types";
+import { PaymentVisibilityNotice } from "./PaymentVisibilityNotice";
 
 type ProfileValues = { name: string; paypalMe: string };
 
@@ -45,6 +46,7 @@ function EditProfileForm({ me, onDone }: { me: Me; onDone: (saved: boolean) => v
         hint="Leave empty to remove it."
         {...field("paypalMe")}
       />
+      <PaymentVisibilityNotice />
       {formError ? <Alert tone="error">{formError.message}</Alert> : null}
       <div className="flex gap-3">
         <Button type="submit" disabled={pending}>

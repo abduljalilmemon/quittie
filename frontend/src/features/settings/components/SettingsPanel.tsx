@@ -2,11 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 
-import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Toggle } from "@/components/ui/Toggle";
-import { cn } from "@/lib/cn";
+
+import { DeleteAccount } from "./DeleteAccount";
 
 function Row({
   title,
@@ -31,8 +31,22 @@ function Row({
 const selectClass =
   "rounded-xl border border-line bg-ocean-950/60 px-3 py-2 text-sm text-ink outline-none focus:border-neon focus:ring-2 focus:ring-neon/25";
 
-// Settings with local state only (demo): nothing is saved yet.
-export function SettingsPanel() {
+// The API has no settings yet, so with a real login there is only this.
+export function LiveSettings() {
+  return (
+    <div className="space-y-6">
+      <Card title="Money">
+        <Row title="Currency" hint="Only euros for now">
+          <span className="rounded-xl border border-line bg-ocean-950/60 px-3 py-2 text-sm">€ EUR</span>
+        </Row>
+      </Card>
+      <DeleteAccount />
+    </div>
+  );
+}
+
+// The demo: local state only, nothing is saved.
+export function DemoSettings() {
   const [s, setS] = useState({
     emailNotifications: true,
     pushNotifications: false,
@@ -43,7 +57,6 @@ export function SettingsPanel() {
     language: "en",
   });
   const [saved, setSaved] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const set = <K extends keyof typeof s>(key: K, value: (typeof s)[K]) => {
     setS((prev) => ({ ...prev, [key]: value }));
@@ -136,29 +149,7 @@ export function SettingsPanel() {
         ) : null}
       </div>
 
-      <section className="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-4 sm:p-6">
-        <h2 className="font-display text-xs font-semibold tracking-[0.2em] text-rose-200 uppercase">
-          Danger zone
-        </h2>
-        <p className="mt-2 text-sm text-muted">
-          Deleting your account removes your profile and payment details. Groups keep the
-          expenses you were part of.
-        </p>
-        <button
-          type="button"
-          onClick={() => setConfirmDelete(true)}
-          className={cn(
-            "mt-4 rounded-xl border border-rose-300/50 px-4 py-2 text-sm font-semibold text-rose-100 transition-colors hover:bg-rose-500/20",
-          )}
-        >
-          Delete account
-        </button>
-        {confirmDelete ? (
-          <div className="mt-3">
-            <Alert tone="error">Demo only: account deletion is not connected yet.</Alert>
-          </div>
-        ) : null}
-      </section>
+      <DeleteAccount />
     </div>
   );
 }

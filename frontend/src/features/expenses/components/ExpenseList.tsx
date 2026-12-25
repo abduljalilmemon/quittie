@@ -7,9 +7,10 @@ import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadState } from "@/components/ui/LoadState";
+import { ShowMore } from "@/components/ui/ShowMore";
 import { useAppSession } from "@/features/session/AppSession";
 import { formatCents } from "@/lib/money";
-import { useLoad } from "@/lib/useLoad";
+import { usePages } from "@/lib/usePages";
 
 import { deleteExpense, getExpenses } from "../api";
 import type { Expense, Person } from "../types";
@@ -21,29 +22,9 @@ const asDate = (date: string) => new Date(`${date}T12:00:00`);
 
 // Expenses from the API, of one group or of all your groups. Open one to change or delete it.
 export function ExpenseList({ groupId, onChanged }: { groupId?: string; onChanged?: () => void }) {
-  const load = useCallback(() => getExpenses({ groupId }), [groupId]);
-  const { data, error, retry, setData } = useLoad(load);
+  const load = useCallback((cursor?: string) => getExpenses({ groupId, cursor }), [groupId]);
+  const { data, error, retry, ...more } = usePages(load);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [moreError, setMoreError] = useState<string | null>(null);
-
-  const loadMore = async (cursor: string) => {
-    setLoadingMore(true);
-    setMoreError(null);
-    try {
-      const next = await getExpenses({ groupId, cursor });
-      // Only add it to the list it belongs to: a reload may have replaced the list meanwhile.
-      setData((d) =>
-        d?.nextCursor === cursor
-          ? { items: [...d.items, ...next.items], nextCursor: next.nextCursor }
-          : d,
-      );
-    } catch (err) {
-      setMoreError((err as Error).message);
-    } finally {
-      setLoadingMore(false);
-    }
-  };
 
   const changed = () => {
     setOpenId(null);
@@ -71,20 +52,7 @@ export function ExpenseList({ groupId, onChanged }: { groupId?: string; onChange
           ))}
         </ul>
       )}
-      {data?.nextCursor ? (
-        <div className="mt-4 space-y-3">
-          {moreError ? <Alert tone="error">{moreError}</Alert> : null}
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            disabled={loadingMore}
-            onClick={() => loadMore(data.nextCursor!)}
-          >
-            {loadingMore ? "Loading…" : "Show more"}
-          </Button>
-        </div>
-      ) : null}
+      <ShowMore data={data} {...more} />
     </Card>
   );
 }

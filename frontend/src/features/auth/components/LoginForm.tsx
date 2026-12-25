@@ -20,7 +20,9 @@ const skipValidation = () => ({});
 
 export function LoginForm() {
   const router = useRouter();
-  const expired = useSearchParams().get("expired") !== null;
+  const params = useSearchParams();
+  const expired = params.get("expired") !== null;
+  const deleted = params.get("deleted") !== null;
   const [linkError, setLinkError] = useState<string | null>(null);
   const [resent, setResent] = useState<string | null>(null);
   const { values, formError, pending, field, onSubmit } = useForm<LoginValues>(
@@ -95,6 +97,8 @@ export function LoginForm() {
         </Alert>
       ) : expired ? (
         <Alert>Your login has ended. Please log in again.</Alert>
+      ) : deleted ? (
+        <Alert>Your account is deleted.</Alert>
       ) : null}
       {resent ? <Alert>{resent}</Alert> : null}
       <Button type="submit" disabled={pending} className="w-full">

@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { config } from "@/lib/config";
 import { formatCents } from "@/lib/money";
 
 import type { Settlement } from "../types";
@@ -58,20 +59,30 @@ export function SettleUp({ settlements }: { settlements: Settlement[] }) {
                 </span>
                 <span className="block truncate text-xs text-muted">{s.groupName}</span>
               </span>
-              <Button
-                type="button"
-                variant={youOwe ? "primary" : "secondary"}
-                className="shrink-0 px-3 py-2 text-xs"
-                onClick={() =>
-                  setNotice(
-                    youOwe
-                      ? "Paying with GiroCode or PayPal.me is coming soon."
-                      : "Reminders are coming soon.",
-                  )
-                }
-              >
-                {youOwe ? "Pay" : "Remind"}
-              </Button>
+              {config.authEnabled ? (
+                <ButtonLink
+                  href="/settle-up"
+                  variant={youOwe ? "primary" : "secondary"}
+                  className="shrink-0 px-3 py-2 text-xs"
+                >
+                  {youOwe ? "Pay" : "Got it"}
+                </ButtonLink>
+              ) : (
+                <Button
+                  type="button"
+                  variant={youOwe ? "primary" : "secondary"}
+                  className="shrink-0 px-3 py-2 text-xs"
+                  onClick={() =>
+                    setNotice(
+                      youOwe
+                        ? "Paying with GiroCode or PayPal.me is coming soon."
+                        : "Reminders are coming soon.",
+                    )
+                  }
+                >
+                  {youOwe ? "Pay" : "Remind"}
+                </Button>
+              )}
             </li>
           );
         })}

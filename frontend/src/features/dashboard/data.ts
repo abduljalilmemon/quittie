@@ -38,6 +38,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       id: `${t.groupId}-${t.from}-${t.to}`,
       direction: t.from === ME ? "you-owe" : "owes-you",
       person: personById(t.from === ME ? t.to : t.from).name,
+      personId: t.from === ME ? t.to : t.from,
       groupId: t.groupId,
       groupName: groupById(t.groupId)?.name ?? "",
       amountCents: t.amountCents,

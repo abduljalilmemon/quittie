@@ -34,7 +34,7 @@ src/
 │   │   ├── groups/[groupId]/page.tsx   /groups/flat-4b, ...
 │   │   ├── expenses/page.tsx           /expenses
 │   │   ├── expenses/new/page.tsx       /expenses/new?group=...
-│   │   ├── settle-up/page.tsx          /settle-up (GiroCode / PayPal.me, demo)
+│   │   ├── settle-up/page.tsx          /settle-up (GiroCode, PayPal.me, record payments)
 │   │   ├── profile/page.tsx            /profile
 │   │   └── settings/page.tsx           /settings
 │   └── (auth)/               Route group: not part of the URL
@@ -59,11 +59,12 @@ src/
 │       ├── data.ts           builds the dashboard from lib/demo (replace with api.ts later)
 │       └── types.ts
 │   └── session/              AppSession: login guard for (app) pages, loads GET /me
-│   └── profile/              api.ts (GET/PATCH /me), ProfileCard, PaymentDetails
+│   └── profile/              api.ts (/me, bank account), ProfileCard, PaymentDetails, BankAccountForm
 │   └── groups/               api.ts (groups, invites), GroupsScreen, GroupScreen, JoinPanel
 │   └── health/               ApiStatus (GET /health)
 │   └── expenses/             api.ts (expenses, balances, transfers), ExpenseForm, ExpenseList
-│   └── settle-up/, settings/   client components for those pages
+│   └── settle-up/            api.ts (payment details, settlements), LiveSettleUp, PaymentList
+│   └── settings/             SettingsPanel, DeleteAccount
 └── lib/                      App-wide helpers: config (env), api (backend calls), supabase, useForm, cn, money (cents -> €)
     └── demo/                 Demo people, groups, expenses + balance/settle-up math
 

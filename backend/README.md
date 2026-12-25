@@ -2,6 +2,8 @@
 
 The Quittie API: FastAPI (Python 3.12) with PostgreSQL. Owner: `area:backend`.
 
+Live on Render (database on Neon): https://quittie.onrender.com/health. Setup and settings: [docs/deployment.md](../docs/deployment.md).
+
 ## Run locally
 
 Needs [uv](https://docs.astral.sh/uv/) and Docker. From `backend/`:
@@ -12,7 +14,7 @@ uv run alembic upgrade head               # apply migrations (installs Python 3.
 uv run uvicorn app.main:app --reload      # API on http://localhost:8000, try /health and /docs
 ```
 
-Settings come from environment variables (see `app/settings.py`). The defaults match `docker-compose.yml`, so `.env` is optional locally. Copy `.env.example` to `.env` to change them.
+Settings come from environment variables (see `app/settings.py`). The defaults match `docker-compose.yml`, so `.env` is optional locally. Copy `.env.example` to `.env` to change them. `SUPABASE_SECRET_KEY` is only needed for `DELETE /me`; without it everything else works. It's a server secret: set it in the hosting's secrets, never in a file in git or in the web app.
 
 ## Check before you push
 
@@ -29,7 +31,7 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/main.py` | FastAPI app and `GET /health` |
 | `app/settings.py` | Settings from env vars (pydantic-settings) |
 | `app/db.py` | SQLAlchemy engine, session, `Base` for models |
-| `app/models.py` | Database tables (users, groups, members, invites, expenses, shares) |
+| `app/models.py` | Database tables (users, groups, members, invites, expenses, shares, bank accounts, settlements) |
 | `app/money.py` | Money limits, equal and exact splits, balances (pure functions, see docs/money-rules.md) |
 | `app/debts.py` | Debt simplification: fewest transfers to settle a group (pure function) |
 | `app/auth.py` | Checks Supabase access tokens against the project's public keys, creates the user |
@@ -38,6 +40,15 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `app/groups.py` | `GET`/`POST /groups`, `GET`/`PATCH /groups/{id}`, balances from the expenses |
 | `app/invites.py` | Invite links: create, preview (no login), accept |
 | `app/logs.py` | Hides invite tokens in logged paths, also in uvicorn's access log |
+| `app/expenses.py` | Expenses: create, list (paged), replace, delete. Shares come from `app/money.py` |
+| `app/balances.py` | Group balances, suggested transfers (`app/debts.py`) and `GET /dashboard` |
+| `app/bank_account.py` | `PUT`/`DELETE /me/bank-account` (IBAN checked, never logged) |
+| `app/settlements.py` | Settlements: record, list (paged), delete |
+| `app/payment_details.py` | GiroCode and PayPal.me link for someone you owe (`app/payments/`) |
+| `app/delete_account.py` | `DELETE /me`: Supabase login first, then our personal data |
+| `app/supabase_admin.py` | The one Supabase admin call (needs `SUPABASE_SECRET_KEY`) |
+| `app/paging.py` | Cursors for paged lists |
+| `app/schemas.py` | Response shapes several endpoints share (a person, a group reference, UTC times) |
 | `app/payments/` | GiroCode payload and QR image, PayPal.me link (`area:platform`) |
 | `migrations/` | Alembic migrations. New one: `uv run alembic revision --autogenerate -m "..."` |
 | `scripts/make_girocode.py` | Makes a GiroCode PNG to scan with a banking app: `uv run python -m scripts.make_girocode`. Output in `girocodes/` (git-ignored, contains an IBAN: delete after use) |

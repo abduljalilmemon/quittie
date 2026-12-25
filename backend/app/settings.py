@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -14,8 +14,12 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://quittie:quittie@localhost:5432/quittie"
 
     # Supabase project URL, e.g. https://abcd1234.supabase.co. Access tokens are checked
-    # against its public keys (JWKS); no Supabase secret is needed. Empty: every request 500s.
+    # against its public keys (JWKS), which needs no secret. Empty: every request 500s.
     supabase_url: str = ""
+
+    # Supabase secret key (sb_secret_...), only for deleting the login in DELETE /me.
+    # Empty: the app runs, and only DELETE /me answers 503. SecretStr: never printed.
+    supabase_secret_key: SecretStr = SecretStr("")
 
     # Address of the web app; invite links point to {web_app_url}/join/{token}.
     web_app_url: str = "http://localhost:3000"

@@ -20,8 +20,9 @@ from sqlalchemy.orm import Session
 from app.auth import current_user
 from app.db import get_session
 from app.errors import ApiError
-from app.groups import UtcDatetime, member_group
+from app.groups import member_group
 from app.models import Group, GroupMember, Invite, User
+from app.schemas import UtcDatetime
 from app.settings import settings
 
 router = APIRouter()

@@ -14,16 +14,48 @@ from app.logs import redact
 
 logger = logging.getLogger(__name__)
 
-CODES = {401: "not_authenticated", 404: "not_found", 405: "method_not_allowed", 409: "conflict"}
+CODES = {
+    401: "not_authenticated",
+    403: "forbidden",
+    404: "not_found",
+    405: "method_not_allowed",
+    409: "conflict",
+}
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str, headers: dict | None = None):
-        self.status, self.code, self.message, self.headers = status, code, message, headers
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        headers: dict | None = None,
+        fields: dict[str, str] | None = None,
+    ):
+        self.status, self.code, self.message = status, code, message
+        self.headers, self.fields = headers, fields
 
 
 def not_authenticated() -> ApiError:
     return ApiError(401, "not_authenticated", "Log in again.", {"WWW-Authenticate": "Bearer"})
+
+
+def not_found() -> ApiError:
+    """The same 404 for unknown ids and for things in a group you're not in."""
+    return ApiError(404, "not_found", "Not found.")
+
+
+def forbidden(message: str = "You can't do this.", code: str = "forbidden") -> ApiError:
+    return ApiError(403, code, message)
+
+
+def service_unavailable(message: str) -> ApiError:
+    return ApiError(503, "service_unavailable", message)
+
+
+def invalid(fields: dict[str, str], code: str = "validation_error") -> ApiError:
+    """A 422 found after the request body was parsed (e.g. a payer who isn't a member)."""
+    return ApiError(422, code, "Check the highlighted fields.", fields=fields)
 
 
 def error_response(status, code, message, fields=None, headers=None) -> JSONResponse:
@@ -36,7 +68,7 @@ def error_response(status, code, message, fields=None, headers=None) -> JSONResp
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError):
-        return error_response(exc.status, exc.code, exc.message, headers=exc.headers)
+        return error_response(exc.status, exc.code, exc.message, exc.fields, exc.headers)
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):

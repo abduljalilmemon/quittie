@@ -3,7 +3,7 @@
 The HTTP API between the web app (`frontend/`) and the backend (`backend/`, FastAPI). Issue #13.
 Money rules: [money-rules.md](money-rules.md). GiroCode, PayPal.me and IBAN privacy: [girocode.md](girocode.md).
 
-Status: **draft for review**. Built so far: `GET /health`, `GET`/`PATCH /me`, groups (`GET`/`POST /groups`, `GET`/`PATCH /groups/{group_id}`) and invites (all three endpoints). Change this file in the same PR as the endpoint.
+Status: **draft for review**. Built so far: every endpoint in this file. Change this file in the same PR as the endpoint.
 
 ## Conventions
 
@@ -32,7 +32,7 @@ Every error has the same shape. `fields` is only there for 422 and maps a field 
 | 409 | `conflict` | The action clashes with the current state (details per endpoint) |
 | 422 | `validation_error` | Bad input. Needs a custom handler: FastAPI's default 422 has another shape |
 | 500 | `internal_error` | Bug. The message never contains input data (no IBANs, names, emails) |
-| 503 | `service_unavailable` | Login can't be checked right now: the Supabase signing keys can't be fetched and none are cached. Try again later; don't log the user out |
+| 503 | `service_unavailable` | Login can't be checked right now: the Supabase signing keys can't be fetched and none are cached. Try again later; don't log the user out. Also `DELETE /me` when Supabase can't delete the login |
 
 Endpoint-specific codes are listed with each endpoint.
 
@@ -77,6 +77,10 @@ Caller: any logged-in user. Only place where the user's own email and bank detai
 Caller: the user. Body: any of `name` (1–50 chars), `paypal_me` (letters and digits, 1–64, or `null` to remove). Returns 200 like `GET /me`.
 Errors: 422 (`fields.name`, `fields.paypal_me`).
 
+**Who can see it:** saving a PayPal.me name or a bank account makes them visible to every member of every group you are in. The web app must show this text before saving either one (in `PATCH /me` for `paypal_me`, and in `PUT /me/bank-account`):
+
+> Members of your groups can see this so they can pay you. Anyone who joins with an invite link becomes a member.
+
 ### `PUT /me/bank-account` and `DELETE /me/bank-account`
 
 Caller: the user, for **their own** account only. Nobody can set someone else's.
@@ -89,16 +93,19 @@ PUT { "account_holder": "Sara Müller", "iban": "DE89 3704 0044 0532 0130 00", "
 `account_holder` is the name on the bank account (banks check it against the IBAN, issue #40), max 70 chars. The IBAN is stored without spaces, uppercase. `DELETE` returns 204.
 Errors: 422 `fields.iban` ("IBAN checksum is wrong"), `fields.account_holder`, `fields.bic`. Messages never repeat the IBAN.
 
+The same notice as for `paypal_me` applies: members of your groups can see the account ([Who sees what](#who-sees-what)).
+
 ### `DELETE /me` (owner: `area:platform`, issue #26)
 
 Caller: the user. Body `{ "confirm": "DELETE" }`. Returns 204.
 
-- Deletes immediately: email, name, PayPal.me name, bank account, and the Supabase auth user (backend uses the service role key).
+- Deletes immediately: email, name, PayPal.me name, bank account, and the Supabase auth user (the backend uses the Supabase secret key, `SUPABASE_SECRET_KEY`).
+- The Supabase login is deleted first, then our data. If Supabase fails, nothing changes and the answer is 503; try again later. If the login is already gone there, the delete goes on, so a retry after a failure finishes it.
 - Keeps balances unchanged ([money-rules.md](money-rules.md) §5): the user row stays with no personal data, shown everywhere as `{"id": "…", "name": "Deleted user", "deleted": true}`.
 - A deleted user **stays a member** of their groups, for balances, transfers and settlements. The other side can still record a settlement with them (e.g. paid in cash). Payment details for them are always `null`.
 - Allowed with open balances (GDPR erasure). The frontend warns first if any group balance isn't 0.
 
-Errors: 422 if `confirm` is missing. After this the token is invalid (401).
+Errors: 422 `fields.confirm` if `confirm` isn't `"DELETE"`, 503 (see above). After this the token is invalid (401).
 
 ## Dashboard
 
@@ -257,6 +264,8 @@ Quittie never moves money. The payer pays in their banking app or PayPal, then r
 
 Caller: a member who **owes** `to_user_id`: there must be a transfer from the caller to that user in `GET /groups/{group_id}/transfers`. `amount_cents` is optional, from 1 up to that transfer's amount (default: all of it).
 
+This check keeps details from showing up without a reason. **It is not a protection against a dishonest member:** any member can add an expense or record a settlement that makes them owe someone, call this endpoint, then delete the entry. Saved bank details and PayPal.me names count as visible to all members of your groups ([Who sees what](#who-sees-what)).
+
 ```json
 200 {
   "to_user": { "id": "7d0f…", "name": "Sara" }, "amount_cents": 4250,
@@ -284,7 +293,7 @@ POST { "from_user_id": "a91c…", "to_user_id": "7d0f…", "amount_cents": 4250,
 ```
 
 `method`: `"girocode"`, `"paypal"`, `"cash"` or `"other"`. Any amount from 1 to 99,999,999,999 is allowed (paying more than you owe just turns the balance around).
-Errors: 403 (caller is neither side), 422 (same user twice, not members, amount).
+Errors: 403 `forbidden` (caller is neither side), 404, 422 (same user twice, not members, amount).
 
 ### `GET /groups/{group_id}/settlements` and `DELETE /groups/{group_id}/settlements/{settlement_id}`
 
@@ -296,9 +305,11 @@ Caller: members. The list is paged, newest first, same item shape as the `POST` 
 | --- | --- | --- |
 | Your email | you | `GET /me` only. Never shown to other members |
 | Your name | you, members of your groups | everywhere a `{id, name}` appears |
-| Your IBAN, BIC, account holder | you; a member who currently **owes you** in a shared group | `GET /me`; `GET /groups/{id}/payment-details` (also inside the GiroCode) |
+| Your IBAN, BIC, account holder | you; **members of your groups** (anyone who joins with an invite link becomes one) | `GET /me`; `GET /groups/{id}/payment-details` (also inside the GiroCode) |
 | Your PayPal.me name | you; same as IBAN | `GET /me`; `paypal_me_url` in payment details |
 | Group name, emoji, member count | members; anyone with a valid invite link | group endpoints; `GET /invites/{token}` |
+
+Payment details are only returned when the caller owes that person right now, so they don't show up without a reason. Any member can create such a debt themselves, so treat saved bank details and PayPal.me names as visible to all members of your groups. The web app says so before saving them ([`PATCH /me`](#patch-me)).
 
 Never in logs, Sentry or fixtures: IBAN, BIC, account holder, PayPal.me name, email ([girocode.md](girocode.md) §3).
 

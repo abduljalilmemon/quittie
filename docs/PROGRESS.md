@@ -41,6 +41,7 @@ Last updated: 24 Dec 2026
 | PR | What |
 | --- | --- |
 | [#61](https://github.com/abduljalilmemon/quittie/pull/61) | Docs: new README, hosting decision and the real Render setup in `deployment.md` |
+| Mobile skeleton (Danish) | Expo app in `mobile/`: Expo Router, theme from the mobile design, shared UI components, money formatting and parsing in integer cents, tests. No API calls yet |
 
 ## Next up
 

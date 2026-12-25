@@ -32,6 +32,18 @@ async function toApiError(response: Response): Promise<ApiError> {
   );
 }
 
+/**
+ * For .catch() after apiFetch: puts the API's field messages under the form's names, so they
+ * show at the right input.
+ */
+export const renameFields =
+  (names: Record<string, string>) =>
+  (err: unknown): never => {
+    if (!(err instanceof ApiError)) throw err;
+    const fields = Object.entries(err.fields).map(([name, text]) => [names[name] ?? name, text]);
+    throw new ApiError(err.status, err.code, err.message, Object.fromEntries(fields));
+  };
+
 let onLoginRefused: (() => void) | null = null;
 
 /** Called when the backend answers 401. <AppSession> uses it to end the login. */

@@ -166,3 +166,28 @@ class Settlement(Base):
     method: Mapped[str] = mapped_column(String(10))
     created_by_id: Mapped[uuid.UUID]
     created_at: Mapped[datetime] = created_at()
+
+
+class ReceiptScansPerUser(Base):
+    """How many receipt scans a user started on a Berlin day (app/receipts.py).
+
+    Only counts, no photo and no receipt text. Deleted with the account.
+    """
+
+    __tablename__ = "receipt_scans_per_user"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    day: Mapped[date] = mapped_column(primary_key=True)
+    count: Mapped[int]
+
+
+class ReceiptScansPerDay(Base):
+    """Receipt scans of all users together on a Berlin day: caps the AI cost.
+
+    Not linked to users, so deleting an account doesn't lower it.
+    """
+
+    __tablename__ = "receipt_scans_per_day"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    count: Mapped[int]

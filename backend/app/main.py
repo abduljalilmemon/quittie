@@ -17,12 +17,15 @@ from app.groups import router as groups_router
 from app.invites import router as invites_router
 from app.logs import install_log_redaction
 from app.me import router as me_router
+from app.monitoring import init_sentry
 from app.payment_details import router as payment_details_router
+from app.receipts import router as receipts_router
 from app.settings import settings
 from app.settlements import router as settlements_router
 
 logger = logging.getLogger(__name__)
 install_log_redaction()
+init_sentry(settings.sentry_dsn.get_secret_value(), settings.sentry_environment)
 
 app = FastAPI(title="Quittie API")
 # Before CORS, so CORS wraps it and even a 500 gets the CORS headers.
@@ -42,6 +45,7 @@ app.include_router(bank_account_router)
 app.include_router(delete_account_router)
 app.include_router(settlements_router)
 app.include_router(payment_details_router)
+app.include_router(receipts_router)
 
 
 @app.get("/health")

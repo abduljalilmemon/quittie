@@ -24,6 +24,20 @@ class Settings(BaseSettings):
     # Address of the web app; invite links point to {web_app_url}/join/{token}.
     web_app_url: str = "http://localhost:3000"
 
+    # Sentry error tracking (app/monitoring.py). Empty: off. SecretStr: never printed.
+    sentry_dsn: SecretStr = SecretStr("")
+    # Shown in Sentry to tell staging and production apart.
+    sentry_environment: str = "production"
+
+    # Receipt scanning (app/receipts.py), sent to the Claude API. Empty key: POST
+    # /receipts/scan answers 503 and nothing is sent anywhere. SecretStr: never printed.
+    anthropic_api_key: SecretStr = SecretStr("")
+    receipt_scan_model: str = "claude-haiku-5-5"
+    receipt_scans_per_user_per_day: int = 10  # Berlin day
+    receipt_scans_per_day: int = 100  # all users together: caps the cost
+    receipt_max_bytes: int = 10 * 1024 * 1024
+    receipt_max_megapixels: int = 50
+
     # Web origins allowed to call the API from a browser (CORS), comma-separated.
     # The default is the Next.js dev server (frontend/, `npm run dev`).
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]

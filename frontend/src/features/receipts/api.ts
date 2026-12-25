@@ -11,8 +11,8 @@ type ScanResponse = {
   items_match_total: boolean | null;
 };
 
-// The server waits up to 30 s for the AI and tries a second time.
-const SCAN_TIMEOUT_MS = 75_000;
+// Waking up the server, then up to twice 30 s for the AI.
+const SCAN_TIMEOUT_MS = 130_000;
 
 /** Reads a receipt photo. A suggestion only: it doesn't create an expense. */
 export async function scanReceipt(photo: File): Promise<ReceiptSuggestion> {

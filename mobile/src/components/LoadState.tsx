@@ -12,7 +12,8 @@ import { FormAlert } from "./FormAlert";
 type Props = {
   pending: boolean;
   error: unknown;
-  onRetry: () => void;
+  /** Leave out when trying again can't help (e.g. a link that doesn't exist). */
+  onRetry?: () => void;
 };
 
 /**
@@ -37,7 +38,7 @@ export function LoadState({ pending, error, onRetry }: Props) {
     return (
       <Card style={styles.stack}>
         <FormAlert message={messageOf(error)} />
-        <Button label="Try again" variant="secondary" onPress={onRetry} />
+        {onRetry ? <Button label="Try again" variant="secondary" onPress={onRetry} /> : null}
       </Card>
     );
   }

@@ -18,6 +18,7 @@ export default function AppLayout() {
       <Stack.Screen name="profile" options={{ title: "Profile" }} />
       <Stack.Screen name="groups/new" options={{ title: "New group", presentation: "modal" }} />
       <Stack.Screen name="groups/[id]" options={{ title: "" }} />
+      <Stack.Screen name="join-group" options={{ title: "Join a group", presentation: "modal" }} />
     </Stack>
   );
 }

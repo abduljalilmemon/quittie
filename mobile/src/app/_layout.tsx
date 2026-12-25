@@ -83,6 +83,8 @@ function RootNavigator() {
         {/* Email links open these, logged in or not. */}
         <Stack.Screen name="auth/confirm" />
         <Stack.Screen name="reset-password" />
+        {/* Invite links: the join screen shows the group logged out too. */}
+        <Stack.Screen name="join/[token]" />
       </Stack>
     </>
   );

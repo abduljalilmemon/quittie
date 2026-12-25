@@ -9,7 +9,7 @@ Last updated: 25 Dec 2026
 **Week 0: Holidays** (21 Dec 2026 – 3 Jan 2027): repo foundation and kickoff prep.
 
 - **The backend is live since 24 Dec 2026** on Render with its database on Neon: https://quittie.onrender.com/health (sleeps after 15 quiet minutes, then takes about a minute to wake up).
-- **The web app (https://quittie.vercel.app) uses the backend since 25 Dec 2026**: groups, invites, expenses, balances and settle-up suggestions. Paying, recording payments, the bank account and receipt scanning aren't in the web app yet.
+- **The web app (https://quittie.vercel.app) uses the backend since 25 Dec 2026**: groups, invites, expenses, balances, settling up with GiroCode or PayPal.me, the bank account and account deletion. Receipt scanning isn't in the web app yet.
 - **Sentry and receipt scanning are built (#62) but off** until `SENTRY_DSN` and `ANTHROPIC_API_KEY` are set on Render.
 
 ## Done
@@ -38,6 +38,7 @@ Last updated: 25 Dec 2026
 | 25 Dec 2026 | [#65](https://github.com/abduljalilmemon/quittie/pull/65) | Mobile skeleton (Danish): Expo app in `mobile/`: Expo Router, theme from the mobile design, shared UI components, money formatting and parsing in integer cents, tests |
 | 25 Dec 2026 | [#66](https://github.com/abduljalilmemon/quittie/pull/66) | Mobile app (Danish): Supabase login, sign-up, password reset and email links, profile from `GET /me`, backend client with timeout for Render's cold start |
 | 25 Dec 2026 | [#64](https://github.com/abduljalilmemon/quittie/pull/64) | Web app (Shaheryar): expenses, balances and dashboard from the API |
+| 25 Dec 2026 | [#67](https://github.com/abduljalilmemon/quittie/pull/67) | Web app (Shaheryar): settle up with GiroCode and PayPal.me, recording payments, bank account and account deletion |
 | 25 Dec 2026 | [#62](https://github.com/abduljalilmemon/quittie/pull/62) | Sentry without personal data, a read-only weekly metrics script, and receipt scanning with the Claude API (reviewed as [#63](https://github.com/abduljalilmemon/quittie/pull/63)). Part of #20, #31, #35 |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).

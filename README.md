@@ -79,7 +79,7 @@ If everyone paid back each expense on its own, that would be **11 small payments
 
 ## Features
 
-The API does everything below. The web app is still catching up: the last column says what you can already do there.
+The API does everything below. The last column says what you can already do in the web app.
 
 | Feature | API | Web app screen |
 | --- | :---: | --- |
@@ -90,10 +90,10 @@ The API does everything below. The web app is still catching up: the last column
 | Balances per group | ✅ | ✅ |
 | Fewest payments to settle a group | ✅ | ✅ |
 | PayPal.me name in your profile | ✅ | ✅ |
-| Bank account for GiroCode | ✅ | Not yet |
-| Pay back with GiroCode or PayPal.me | ✅ | Not yet |
-| Settle up: mark a payment as done | ✅ | Not yet |
-| Delete your account | ✅ | Not yet |
+| Bank account for GiroCode | ✅ | ✅ |
+| Pay back with GiroCode or PayPal.me | ✅ | ✅ |
+| Settle up: mark a payment as done | ✅ | ✅ |
+| Delete your account | ✅ | ✅ |
 | Scan a receipt photo to fill in an expense (off without an AI key) | ✅ | Not yet |
 
 Euro only for now. Payment reminders may come later ([plan](docs/PLAN.md)).

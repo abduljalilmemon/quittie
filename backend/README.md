@@ -14,7 +14,19 @@ uv run alembic upgrade head               # apply migrations (installs Python 3.
 uv run uvicorn app.main:app --reload      # API on http://localhost:8000, try /health and /docs
 ```
 
-Since the move to Postgres 18 (like Neon), the local database lives in a new Docker volume, `backend_pgdata18`, and starts empty: run the migrations again. An older Postgres 17 database stays untouched in `backend_pgdata`.
+Since the move to Postgres 18 (like Neon), the local database lives in a new Docker volume, `backend_pgdata18`, and starts empty. An older Postgres 17 database stays untouched in `backend_pgdata`. To take your dev data along, run this from `backend/` while the old container still runs (it works in PowerShell too: the file is written inside the container and copied with `docker compose cp`, never through `>` or `<`). The dump goes next to the repo, not into it: never commit it.
+
+```sh
+docker compose exec db pg_dump -U quittie -Fc -f /tmp/dev-17.dump quittie   # in the Postgres 17 container
+docker compose cp db:/tmp/dev-17.dump ../../quittie-dev-17.dump
+docker compose up -d --wait                                                 # now Postgres 18, empty
+docker compose cp ../../quittie-dev-17.dump db:/tmp/dev-17.dump
+docker compose exec db pg_restore -U quittie -d quittie --no-owner --exit-on-error /tmp/dev-17.dump
+docker compose exec db rm /tmp/dev-17.dump
+uv run alembic upgrade head
+```
+
+Without dev data, `docker compose up -d --wait` and `uv run alembic upgrade head` are enough.
 
 Settings come from environment variables (see `app/settings.py`). The defaults match `docker-compose.yml`, so `.env` is optional locally. Copy `.env.example` to `.env` to change them. `SUPABASE_SECRET_KEY` is only needed for `DELETE /me`; without it everything else works. It's a server secret: set it in the hosting's secrets, never in a file in git or in the web app.
 

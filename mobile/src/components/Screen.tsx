@@ -11,12 +11,14 @@ type Props = {
   /** Pull down to reload: the screen shows the spinner while `refreshing` is true. */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** Below a navigation header, which already keeps clear of the status bar. */
+  underHeader?: boolean;
 };
 
 /** Every screen starts with this: safe-area insets, the mist background, the usual padding. */
-export function Screen({ children, scroll = true, onRefresh, refreshing = false }: Props) {
+export function Screen({ children, scroll = true, onRefresh, refreshing = false, underHeader = false }: Props) {
   return (
-    <SafeAreaView style={styles.fill} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.fill} edges={underHeader ? ["left", "right"] : ["top", "left", "right"]}>
       <KeyboardShift>
         {scroll ? (
           <ScrollView

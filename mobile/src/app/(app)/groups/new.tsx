@@ -3,7 +3,7 @@ import { NewGroupForm } from "@/features/groups/components/NewGroupForm";
 
 export default function NewGroup() {
   return (
-    <Screen>
+    <Screen underHeader>
       <NewGroupForm />
     </Screen>
   );

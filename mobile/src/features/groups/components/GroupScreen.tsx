@@ -50,7 +50,7 @@ export function GroupScreen({ id }: { id: string }) {
   };
 
   return (
-    <Screen onRefresh={refresh} refreshing={group.isRefetching}>
+    <Screen underHeader onRefresh={refresh} refreshing={group.isRefetching}>
       <Stack.Screen options={{ title: group.data ? `${group.data.emoji} ${group.data.name}` : "" }} />
       <LoadState pending={group.isPending} error={group.error} onRetry={refresh} />
 

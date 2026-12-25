@@ -19,7 +19,7 @@ export function ProfileScreen() {
   const logout = useAction(logOut);
 
   return (
-    <Screen>
+    <Screen underHeader>
       <LoadState pending={me.isPending} error={me.error} onRetry={() => void me.refetch()} />
       {me.data ? (
         <Card style={styles.row}>

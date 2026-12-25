@@ -63,7 +63,7 @@ Last updated: 25 Dec 2026
 - [x] Postgres 18 locally and in CI, like Neon (25 Dec)
 - [ ] Before the beta: our own email sender for Supabase, a backup plan ([deployment.md](deployment.md#open-points-before-the-beta-31-jan))
 - [ ] Ask for the bank account holder's name, not a nickname (Verification of Payee): [#40](https://github.com/abduljalilmemon/quittie/issues/40)
-- [ ] After #62: set `SENTRY_DSN` and `ANTHROPIC_API_KEY` on Render
+- [ ] After #62: set `SENTRY_DSN` on Render. `ANTHROPIC_API_KEY` stays empty until we decide if we pay for receipt scans
 - [ ] Web app: receipt scan screen, with the privacy notice before the first scan (`docs/api.md`, "Receipt scan")
 - [ ] Decide if we pay for receipt scans: each scan sent to the Claude API costs money (capped by `RECEIPT_SCANS_PER_DAY`)
 - [ ] GiroCode in a banking app with reference text and umlauts, and the web app on a real iPhone: [#21](https://github.com/abduljalilmemon/quittie/issues/21)

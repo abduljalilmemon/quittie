@@ -3,10 +3,13 @@
 What the real Claude reader sends is checked in tests/test_receipt_reader.py.
 """
 
+import asyncio
 import base64
 import io
+import json
 import logging
 import threading
+import time
 import uuid
 from datetime import date, timedelta
 
@@ -235,6 +238,52 @@ def test_too_many_scans_at_once_is_busy_and_not_counted(client, db, reader, monk
     response = scan(client, tok, photo())
     assert (response.status_code, response.json()["error"]["code"]) == (503, "busy")
     assert reader.calls == [] and counts(db, user_id(client, tok)) == (0, 0)
+
+
+def test_slow_upload_times_out_frees_the_slot_and_is_not_counted(client, db, reader, monkeypatch):
+    # TestClient sends the whole body at once, so this talks to the ASGI app directly:
+    # a few bytes every 50 ms, which never ends. Each chunk is quick; the total is not.
+    import app.receipts
+
+    monkeypatch.setattr(app.receipts, "UPLOAD_SECONDS", 0.3)
+    tok = token()
+    uid = user_id(client, tok)
+    sent: list[dict] = []
+
+    async def receive():
+        await asyncio.sleep(0.05)
+        return {"type": "http.request", "body": b"\xff" * 10, "more_body": True}
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/receipts/scan",
+        "raw_path": b"/receipts/scan",
+        "root_path": "",
+        "query_string": b"",
+        "headers": [
+            (b"authorization", f"Bearer {tok}".encode()),
+            (b"content-type", b"image/jpeg"),
+        ],
+        "client": ("127.0.0.1", 50000),
+        "server": ("testserver", 80),
+    }
+    started = time.monotonic()
+    asyncio.run(asyncio.wait_for(fastapi_app(scope, receive, send), timeout=10))
+    assert time.monotonic() - started < 5
+
+    start = next(m for m in sent if m["type"] == "http.response.start")
+    body = b"".join(m.get("body", b"") for m in sent if m["type"] == "http.response.body")
+    assert start["status"] == 408
+    assert json.loads(body)["error"]["code"] == "upload_too_slow"
+    assert app.receipts._slots_used == 0  # the slot is free again
+    assert reader.calls == [] and counts(db, uid) == (0, 0)
 
 
 def test_decompression_bomb_header_is_refused():

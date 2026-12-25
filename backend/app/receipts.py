@@ -9,7 +9,8 @@ is held while waiting:
 1. login, then end that transaction (the connection goes back to the pool)
 2. feature off (no ANTHROPIC_API_KEY): 503, nothing counted
 3. read at most RECEIPT_MAX_BYTES of the body into memory, check and shrink the photo
-   (app/receipt_photo.py), at most MAX_SCANS_AT_ONCE at a time: a photo that fails,
+   (app/receipt_photo.py), at most MAX_SCANS_AT_ONCE at a time and UPLOAD_SECONDS for
+   the whole upload: a photo that fails, an upload that is too slow,
    or a scan refused as busy, is not counted
 4. count the scan, per user and for all users, in one short transaction
 5. call the AI (no database connection open)
@@ -18,6 +19,7 @@ is held while waiting:
 The photo and the receipt's text are never stored or logged.
 """
 
+import asyncio
 import logging
 import re
 import threading
@@ -80,6 +82,7 @@ class ReceiptSuggestion(BaseModel):
 # Photos read and checked at the same time. Each holds up to RECEIPT_MAX_BYTES while it
 # waits for the one-at-a-time decoding in app/receipt_photo.py. More: 503, not counted.
 MAX_SCANS_AT_ONCE = 2
+UPLOAD_SECONDS = 60  # for the whole upload, so slow ones cannot hold the slots
 _slots_lock = threading.Lock()
 _slots_used = 0
 
@@ -105,10 +108,16 @@ async def read_body(request: Request, limit: int) -> bytes:
     if declared and declared.isdigit() and int(declared) > limit:
         raise too_large
     body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > limit:
-            raise too_large
+    try:
+        async with asyncio.timeout(UPLOAD_SECONDS):  # the whole upload, not each chunk
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > limit:
+                    raise too_large
+    except TimeoutError:
+        raise ApiError(
+            408, "upload_too_slow", "The upload took too long. Try again on a better connection."
+        ) from None
     return bytes(body)
 
 

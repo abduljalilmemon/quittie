@@ -329,12 +329,13 @@ Caller: any logged-in user. The body is the **photo itself**, not a form: `Conte
 - Before the first scan, show the privacy notice above.
 - Show the suggestion in the normal expense form, prefilled, never saved without the user's OK.
 
-**Limits:** a photo of at most 10 MB, and at most 50 megapixels for JPEG, 40 for PNG and 16 for WebP (PNG and WebP need more memory to read). Larger photos are shrunk to 2,576 px on the long side before they're sent. Each user can scan **10 receipts a day**, all users together **100 a day** (Berlin days; both configurable). A scan counts when it is sent to the AI, also if reading then fails; photos refused by the checks don't count.
+**Limits:** a photo of at most 10 MB, uploaded within 60 seconds in total, and at most 50 megapixels for JPEG, 40 for PNG and 16 for WebP (PNG and WebP need more memory to read). Larger photos are shrunk to 2,576 px on the long side before they're sent. Each user can scan **10 receipts a day**, all users together **100 a day** (Berlin days; both configurable). A scan counts when it is sent to the AI, also if reading then fails; photos refused by the checks don't count.
 
 Errors:
 
 | Status | `code` | When | Counts? |
 | --- | --- | --- | --- |
+| 408 | `upload_too_slow` | The upload took more than 60 seconds in total. Suggest trying again on a better connection | no |
 | 413 | `file_too_large` | More than 10 MB | no |
 | 413 | `image_too_large` | Too many megapixels (see limits) | no |
 | 415 | `unsupported_image` | Not JPEG, PNG or WebP (checked from the file's bytes, not its name or type), e.g. HEIC | no |

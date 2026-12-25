@@ -42,6 +42,12 @@ The start command applies new migrations before the API starts, so a deploy with
 | `WEB_APP_URL` | The web app's address. Invite links point there |
 | `CORS_ORIGINS` | The web app's address, so it may call the API from the browser |
 | `PYTHON_VERSION` | A Python 3.12 version, matching `requires-python` in `backend/pyproject.toml` |
+| `SENTRY_DSN` | Optional. Sentry project key; empty: Sentry is off. Only the error type and stack trace are sent, never request data or personal data |
+| `SENTRY_ENVIRONMENT` | Optional, default `production`. Tells staging and production apart in Sentry |
+| `ANTHROPIC_API_KEY` | Optional. Claude API key for receipt scanning; empty: `POST /receipts/scan` answers 503 and nothing is sent |
+| `RECEIPT_SCANS_PER_USER_PER_DAY`, `RECEIPT_SCANS_PER_DAY` | Optional, defaults `10` and `100`. Daily scan limits per user and for all users together (Berlin days). Every scan sent to the AI costs money, so the second one caps the bill |
+
+The other receipt settings (`RECEIPT_MAX_BYTES`, `RECEIPT_MAX_MEGAPIXELS`, `RECEIPT_SCAN_MODEL`) have defaults in `backend/.env.example` that fit the free server's 512 MB of memory: leave them unless there is a reason.
 
 The web app needs `NEXT_PUBLIC_API_URL` set to `https://quittie.onrender.com` on Vercel (Shaheryar's area, see `frontend/.env.example`).
 

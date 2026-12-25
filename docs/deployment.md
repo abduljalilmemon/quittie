@@ -1,78 +1,78 @@
 # Deployment
 
-Owner: `area:platform`. Where we host the FastAPI backend and its PostgreSQL database for staging and the beta (issue "Staging deploy for backend and web app"). Facts checked on **21 Dec 2026** on each provider's own pages (sources at the end). Prices and free plans change often: check again before signing up.
+Owner: `area:platform`. Where the web app, backend, database and login run, and why.
 
-## Recommendation
+## Decision (24 Dec 2026): €0 hosting
 
-**Fly.io, region Frankfurt (`fra`): the backend as a Fly Machine, the database as Fly Managed Postgres on the Developer plan.**
-
-- The only option of the three with **EU hosting, automatic backups and a database that doesn't expire**, for about **$5–7 a month** (the $5 monthly allowance covers most of it).
-- Cold starts are about **2 seconds**, not about a minute as on Render's free plan. That matters for someone standing at a restaurant table opening a payment link.
-- Needs **one credit card** (on the platform owner's account). Deploys run from GitHub Actions with a deploy token, so teammates don't need Fly accounts. That's good, because the Free plan allows only 1 member.
-
-**Fallback if nobody can add a card:** Render free web service (Frankfurt) + Neon free Postgres (Frankfurt). €0, EU, and the database doesn't expire. The cost is ~1-minute cold starts after 15 idle minutes, and only 6 hours of restore history.
-
-## What we need
-
-| Need | Why |
-| --- | --- |
-| EU region | We store IBANs and names ([girocode.md](girocode.md), GDPR) |
-| Backups | "Zero money bugs" is a beta goal; losing data is worse |
-| Database lives through the beta | Staging from week 2 (11 Jan) to the end of beta (14 Feb), then launch in April |
-| Short cold starts | Payment links are opened on the spot |
-| Free or student budget | No income; one card at most |
-
-## Comparison: FastAPI + Postgres
-
-| | **Render** (free) | **Railway** (Free / Hobby) | **Fly.io** (Free plan + card) |
-| --- | --- | --- | --- |
-| Price | $0 | Free: $0 with $5 usage/month. Hobby: $5/month incl. $5 usage | $5 usage/month with a card; Developer Postgres $4/month counts toward it |
-| Backend idle behaviour | Spins down after **15 min** idle; spin-up **about 1 minute** | Free: sleeps after 5–10 min without outbound traffic, wakes on the next request. Hobby: always on | Auto-stop/start; cold start **about 2 s** |
-| Free Postgres | 1 GB, **expires after 30 days** (+14 days grace, then deleted) | Free: 0.5 GB single node, sleeps when idle | Developer plan: up to 5 GB, 2 nodes (HA), 20 connections; pauses when no client is connected |
-| Backups | **None** on free Postgres | Volume backups **only on Pro** ($20/month) | **Included** in Developer Postgres |
-| EU region | Frankfurt | Amsterdam, but **not on Free** ("Railway picks the region"); region choice from Hobby | Frankfurt, Amsterdam |
-| Team | Workspace members | Workspace members | Free plan: **1 member only** |
-| Catch | DB expiry falls in the middle of the beta | Free can't guarantee EU; backups cost $20/month | Once usage goes over $5, the **whole month** is billed at normal rates (small for us) |
-
-### Why not the others
-
-- **Render (free):** the database expires 30 days after creation. A staging DB created on 11 Jan would be gone by mid-February, during the beta. There are no backups, and cold starts are about a minute. Render's paid plans fix all of this (web service $7 + Postgres from $6 + storage, about $14.50/month with point-in-time recovery). That's a fine upgrade path, but more than twice Fly's cost.
-- **Railway:** Free can't pin the EU region, which rules it out for IBANs. Hobby ($5) fixes the region but has no backups. Those need Pro at $20/month.
-
-## Database-only alternatives
-
-If we decide on **Supabase Auth** at kickoff ([PLAN.md](PLAN.md)), its database comes with it:
-
-| | Supabase Free | Neon Free |
+| Part | Where | Plan |
 | --- | --- | --- |
-| Storage | 500 MB per project, then read-only | 1 GB per project |
-| Idle | Project **paused after 7 days** of low activity (resume by hand) | Compute sleeps after 5 min, wakes on the next query |
-| Backups | None downloadable (export with the CLI yourself) | Restore up to 6 hours back (1 GB of history) + 1 snapshot |
-| EU | Central EU (Frankfurt) `eu-central-1`. Pick this one, not the general "Europe" option (it includes London and Zurich) | AWS Frankfurt `aws-eu-central-1` |
+| Backend (FastAPI) | [Render](https://render.com), Frankfurt | Free web service |
+| Database | [Neon](https://neon.com), Frankfurt (AWS `eu-central-1`), Postgres 18 | Free |
+| Login | [Supabase Auth](https://supabase.com/docs/guides/auth) | Free |
+| Web app (Next.js, `frontend/`) | [Vercel](https://vercel.com), Shaheryar's account | Hobby (free) |
 
-The week-long pause makes Supabase Free risky for a staging database nobody touches over the exam break. Even with Supabase Auth, we can keep our own data on Fly Postgres.
+The backend is live since 24 Dec 2026: https://quittie.onrender.com/health. The web app is live at https://quittie.vercel.app, but it doesn't call the backend yet.
 
-## Web frontend
+**Why:** it costs nothing, needs no credit card, and keeps the backend and our data (names, IBANs) in the EU. The catches:
 
-The web beta is the **Next.js app in `frontend/`** (owner Shaheryar; team decision, 21 Dec 2026).
+- The backend sleeps after **15 quiet minutes**. The next request then takes **about a minute**. Annoying at a restaurant table, but fine for a free beta.
+- Neon Free keeps only a short restore history. See "Open points" below.
 
-- The natural host is **Vercel**. Its Hobby plan is free but **personal / non-commercial only**: fine for a free student beta, to be reviewed if Quittie ever earns money. Set server functions to an EU region (Frankfurt) if they handle personal data.
-- The backend's `CORS_ORIGINS` must list the frontend's address (locally the default is `http://localhost:3000`).
+**Fly.io** stays a paid option (about $5–7 a month with a card): ~2-second cold starts and included backups. We look at it again in **February**, after the beta.
 
-## Next steps (issue "Staging deploy for backend and web app")
+## Render setup (backend)
 
-1. Agree on the card and spending limit (expected about $5–7/month).
-2. Create the Fly app in `fra` and a Developer Postgres cluster; set `DATABASE_URL` and `CORS_ORIGINS` as Fly secrets.
-3. Migrations: set `release_command = "alembic upgrade head"` under `[deploy]` in `fly.toml`. Fly runs it in a temporary Machine inside its private network before the new release goes live. (The database is only reachable from Fly's private network, not from a GitHub runner.)
-4. GitHub Actions: on merge to `main`, run `fly deploy` with a deploy token stored as a repository secret.
-5. Measure the cold start and write it down here (the issue asks for it).
-6. Before the beta: try a restore from backup once.
+A Render **web service** from this GitHub repo, region Frankfurt:
 
-## Sources (checked 21 Dec 2026)
+| Setting | Value |
+| --- | --- |
+| Root directory | `backend` |
+| Build command | `uv sync --frozen --no-dev` |
+| Start command | `uv run --no-sync alembic upgrade head && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 
-- Render: [Deploy for free](https://render.com/docs/free), [Regions](https://render.com/docs/regions), [Pricing](https://render.com/pricing), [Managed PostgreSQL pricing 2026](https://render.com/articles/managed-postgresql-pricing-2026)
-- Railway: [Free plan](https://docs.railway.com/pricing/free-plan), [Plans](https://docs.railway.com/pricing/plans), [Free plan $5 changelog](https://railway.com/changelog/2026-12-04-free-plan-5-dollars), [Regions](https://docs.railway.com/deployments/regions), [Postgres backups](https://docs.railway.com/guides/postgres-backups-restores), [Managed databases](https://railway.com/features/managed-databases)
-- Fly.io: [Free plan](https://docs.fly.io/about/free-plan), [Managed Postgres](https://fly.io/mpg/), [Pricing](https://fly.io/pricing/), [Autostop/autostart](https://docs.fly.io/launch/autostop-autostart), [Developer Postgres for $4](https://fly.io/changelog/highly-available-managed-postgres-for-4-a-month/), [App configuration (`release_command`)](https://fly.io/docs/reference/configuration/)
-- Supabase: [Pricing](https://supabase.com/pricing), [Billing](https://supabase.com/docs/guides/platform/billing-on-supabase), [Regions](https://supabase.com/docs/guides/platform/regions)
-- Neon: [Free plan limits](https://neon.com/faqs/free-plan-limits-and-quotas), [Plans](https://neon.com/docs/introduction/plans), [Regions](https://neon.com/docs/introduction/regions)
-- Vercel: [Terms of Service](https://vercel.com/legal/terms), [Pricing](https://vercel.com/pricing)
+The start command applies new migrations before the API starts, so a deploy with a migration needs no extra step. `--no-sync` keeps `uv` from installing anything at start.
+
+**Environment variables** (set in Render, never in git):
+
+| Name | What |
+| --- | --- |
+| `DATABASE_URL` | Neon's address with **pooling off** (the host without `-pooler`). It must start with `postgresql+psycopg://`, so change the start of Neon's `postgresql://` address |
+| `SUPABASE_URL` | The Supabase project address. The backend checks login tokens with its public keys |
+| `SUPABASE_SECRET_KEY` | Supabase secret key, only for `DELETE /me`. Empty: everything else works, `DELETE /me` answers 503 |
+| `WEB_APP_URL` | The web app's address. Invite links point there |
+| `CORS_ORIGINS` | The web app's address, so it may call the API from the browser |
+| `PYTHON_VERSION` | A Python 3.12 version, matching `requires-python` in `backend/pyproject.toml` |
+
+The web app needs `NEXT_PUBLIC_API_URL` set to `https://quittie.onrender.com` on Vercel (Shaheryar's area, see `frontend/.env.example`).
+
+## Open points before the beta (31 Jan)
+
+1. **Our own email sender for Supabase.** Supabase's built-in email is for testing only and sends very few emails per hour. Sign-up and password-reset emails for 20 beta users need custom SMTP.
+2. **The same Postgres version everywhere.** Locally (`backend/docker-compose.yml`) and in CI (`.github/workflows/ci.yml`) we use Postgres 17. Neon runs 18. Move local and CI to 18, so tests run on what production runs.
+3. **A backup plan.** Neon Free can only restore a few hours back. Decide on a regular `pg_dump` (for example a scheduled GitHub Action, with the dump encrypted, because it contains IBANs) and try one restore before the beta.
+
+## Comparison (checked 21 Dec 2026)
+
+Prices and free plans change often: check again before paying for anything.
+
+| | Render + Neon (chosen) | Fly.io | Railway |
+| --- | --- | --- | --- |
+| Price | €0 | About $5–7/month, needs a card | Free can't pick a region; Hobby $5/month |
+| Cold start | About 1 minute after 15 idle minutes | About 2 seconds | Free sleeps; Hobby always on |
+| Database | Neon Free: doesn't expire, short restore history | Managed Postgres with backups | Backups only on Pro ($20/month) |
+| EU | Frankfurt | Frankfurt, Amsterdam | Not on Free |
+
+Ruled out:
+
+- **Render's own free Postgres** expires after 30 days, in the middle of the beta. That's why the database is on Neon.
+- **Supabase's database** (Free) pauses after 7 days of low activity, for example over the exam break. We use Supabase only for login.
+- **Railway Free** can't guarantee the EU region, which rules it out for IBANs.
+
+## Sources
+
+- Render: [Deploy for free](https://render.com/docs/free), [Regions](https://render.com/docs/regions), [Python version](https://render.com/docs/python-version)
+- Neon: [Plans](https://neon.com/docs/introduction/plans), [Regions](https://neon.com/docs/introduction/regions), [Connection pooling](https://neon.com/docs/connect/connection-pooling)
+- Fly.io: [Pricing](https://fly.io/pricing/), [Managed Postgres](https://fly.io/mpg/)
+- Railway: [Free plan](https://docs.railway.com/pricing/free-plan), [Plans](https://docs.railway.com/pricing/plans)
+- Supabase: [Pricing](https://supabase.com/pricing), [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+- Vercel: [Pricing](https://vercel.com/pricing)

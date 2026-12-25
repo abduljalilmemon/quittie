@@ -299,6 +299,56 @@ Errors: 403 `forbidden` (caller is neither side), 404, 422 (same user twice, not
 
 Caller: members. The list is paged, newest first, same item shape as the `POST` response. `DELETE` (204) is for a mistake or a wrong entry, allowed for `from_user` and `to_user` (so nobody is stuck with a fake payment someone else recorded); others get 403.
 
+## Receipt scan (owner: `area:platform`, issue #35)
+
+Turns a receipt photo into a **suggestion** for a new expense. It never creates an expense: the user checks and corrects the suggestion, then saves it with [`POST /groups/{group_id}/expenses`](#post-groupsgroup_idexpenses) as usual.
+
+**Privacy: the photo goes to an outside AI provider** (Anthropic, the Claude API, model `claude-haiku-5-5`). Before a user's **first** scan, the web app must say so and let them cancel, for example: *"The photo is sent to Anthropic, an AI provider, to read the receipt. It isn't stored by Quittie. Don't scan receipts that show more than the purchase (e.g. your name or card number)."* The backend removes the photo's metadata (GPS location, camera data) before sending it, and never stores or logs the photo or its text.
+
+### `POST /receipts/scan`
+
+Caller: any logged-in user. The body is the **photo itself**, not a form: `Content-Type: image/jpeg`, `image/png` or `image/webp`. In the web app: `fetch(url, { method: "POST", body: file, headers: { "Content-Type": file.type, Authorization: … } })`. (Not `multipart/form-data`: the server would write a multipart file to disk, and the photo must stay in memory.)
+
+```json
+200 { "shop": "REWE City", "date": "2026-12-20", "total_cents": 1234, "currency": "EUR",
+      "items": [ { "title": "Pizza", "amount_cents": 999 }, { "title": "Cola", "amount_cents": 260 },
+                 { "title": "Pfand zurück", "amount_cents": -25 } ],
+      "items_match_total": true }
+```
+
+- **Every field can be `null`**: then it couldn't be read, or the value made no sense. It is never guessed. The user fills it in.
+- `total_cents`: a positive integer. `date`: not before 2000 and not after today (Berlin date).
+- `currency`: `"EUR"`, or `null` when the receipt shows no currency: then ask the user to check it's in euro.
+- `items`: at most 50, each with `title` (up to 100 characters) and `amount_cents`. **Amounts can be negative** (discounts, bottle deposit returns). An unreadable item amount is `null`.
+- `items_match_total`: `true` or `false` when the items do or don't add up to the total (the items are returned either way, so the user can check); `null` when it can't be told (no total, no items, an unreadable amount, or more than 50 items).
+- Response has `Cache-Control: no-store`.
+
+**For the web app (Shaheryar):**
+- Accept JPEG, PNG and WebP: `<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment">`.
+- **Test the upload with a real iPhone photo.** iPhones often save photos as **HEIC**, which the API refuses with 415. Safari usually converts to JPEG when a page accepts only JPEG, PNG and WebP, but check it on a real iPhone; if a HEIC still gets through, show the 415 message.
+- Before the first scan, show the privacy notice above.
+- Show the suggestion in the normal expense form, prefilled, never saved without the user's OK.
+
+**Limits:** a photo of at most 10 MB, and at most 50 megapixels for JPEG, 40 for PNG and 16 for WebP (PNG and WebP need more memory to read). Larger photos are shrunk to 2,576 px on the long side before they're sent. Each user can scan **10 receipts a day**, all users together **100 a day** (Berlin days; both configurable). A scan counts when it is sent to the AI, also if reading then fails; photos refused by the checks don't count.
+
+Errors:
+
+| Status | `code` | When | Counts? |
+| --- | --- | --- | --- |
+| 413 | `file_too_large` | More than 10 MB | no |
+| 413 | `image_too_large` | Too many megapixels (see limits) | no |
+| 415 | `unsupported_image` | Not JPEG, PNG or WebP (checked from the file's bytes, not its name or type), e.g. HEIC | no |
+| 422 | `invalid_image`, `animated_image` | Broken file, or an animation | no |
+| 422 | `receipt_unreadable` | The AI couldn't read it (or declined) | yes |
+| 422 | `not_euro` | Clearly another currency (USD, CHF, $, £ …). Euro only for now | yes |
+| 429 | `scan_limit_reached` | Your 10 scans today are used | no |
+| 429 | `scan_limit_reached_all` | All users' 100 scans today are used | no |
+| 503 | `receipt_scan_unavailable` | Scanning is off (no AI key on the server) | no |
+| 503 | `busy` | Too many photos at the same moment. Try again in a minute | no |
+| 503 | `service_unavailable` | The AI provider failed or timed out (30 s) | yes |
+
+Text on the receipt is treated as data, never as instructions: the AI has no tools, must answer in a fixed format, and every value is checked again by the backend.
+
 ## Who sees what
 
 | Data | Who sees it | Where |
@@ -308,10 +358,11 @@ Caller: members. The list is paged, newest first, same item shape as the `POST` 
 | Your IBAN, BIC, account holder | you; **members of your groups** (anyone who joins with an invite link becomes one) | `GET /me`; `GET /groups/{id}/payment-details` (also inside the GiroCode) |
 | Your PayPal.me name | you; same as IBAN | `GET /me`; `paypal_me_url` in payment details |
 | Group name, emoji, member count | members; anyone with a valid invite link | group endpoints; `GET /invites/{token}` |
+| A receipt photo you scan | you; **Anthropic** (the AI provider that reads it). Not stored by Quittie | `POST /receipts/scan` |
 
 Payment details are only returned when the caller owes that person right now, so they don't show up without a reason. Any member can create such a debt themselves, so treat saved bank details and PayPal.me names as visible to all members of your groups. The web app says so before saving them ([`PATCH /me`](#patch-me)).
 
-Never in logs, Sentry or fixtures: IBAN, BIC, account holder, PayPal.me name, email ([girocode.md](girocode.md) §3).
+Never in logs, Sentry or fixtures: IBAN, BIC, account holder, PayPal.me name, email ([girocode.md](girocode.md) §3), receipt photos and their text.
 
 ## Frontend mapping
 
@@ -336,4 +387,4 @@ The frontend types in `frontend/src/features/dashboard/types.ts` and where their
 
 ## Not in this contract
 
-Payment reminders (the "Remind" button, "if time allows"), receipt scan, leaving or deleting groups, revoking invite links, multi-currency. They get their own section here when they're planned.
+Payment reminders (the "Remind" button, "if time allows"), leaving or deleting groups, revoking invite links, multi-currency. They get their own section here when they're planned.

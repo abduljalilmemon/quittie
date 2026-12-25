@@ -6,7 +6,8 @@ Order: the Supabase login is deleted first, then our changes are committed.
   up to an hour, and Supabase now answers "user_not_found", which counts as done, so
   a retry finishes the job.
 Balances don't change: the user row stays (as "Deleted user") with every expense,
-share and settlement. Only personal data goes: name, email, PayPal.me name, bank account.
+share and settlement. Only personal data goes: name, email, PayPal.me name, bank account,
+and the user's receipt scan counts.
 """
 
 from typing import Annotated
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.auth import current_user
 from app.db import get_session
 from app.errors import invalid, service_unavailable
-from app.models import BankAccount, User
+from app.models import BankAccount, ReceiptScansPerUser, User
 from app.supabase_admin import SupabaseAdmin, SupabaseUnavailable, get_supabase_admin
 
 router = APIRouter()
@@ -49,6 +50,8 @@ def delete_me(
             "Your account can't be deleted right now. Try again soon."
         ) from None
     session.execute(delete(BankAccount).where(BankAccount.user_id == user.id))
+    # Their scan counts go too; the all-users count (the cost cap) stays as it is.
+    session.execute(delete(ReceiptScansPerUser).where(ReceiptScansPerUser.user_id == user.id))
     session.execute(
         update(User)
         .where(User.id == user.id)

@@ -2,7 +2,7 @@
 
 A short log of where we are. Update it in every PR (see [CONTRIBUTING.md](../CONTRIBUTING.md)). The plan itself is in [PLAN.md](PLAN.md).
 
-Last updated: 24 Dec 2026
+Last updated: 25 Dec 2026
 
 ## Current week
 
@@ -10,6 +10,7 @@ Last updated: 24 Dec 2026
 
 - **The backend is live since 24 Dec 2026** on Render with its database on Neon: https://quittie.onrender.com/health (sleeps after 15 quiet minutes, then takes about a minute to wake up).
 - **The web app (https://quittie.vercel.app) and the backend are not connected yet.** The web app still shows demo data.
+- **Sentry and receipt scanning are built (#62) but off** until `SENTRY_DSN` and `ANTHROPIC_API_KEY` are set on Render.
 
 ## Done
 
@@ -33,7 +34,10 @@ Last updated: 24 Dec 2026
 | 24 Dec 2026 | [#57](https://github.com/abduljalilmemon/quittie/pull/57) | Web app (Shaheryar): Supabase login, profile from `GET`/`PATCH /me`, API status |
 | 24 Dec 2026 | [#58](https://github.com/abduljalilmemon/quittie/pull/58) | Web app (Shaheryar): groups from the API (create, rename, balances), invite links and the join page |
 | 24 Dec 2026 | [#60](https://github.com/abduljalilmemon/quittie/pull/60) | Bank account, settlements (counted in every balance), payment details with GiroCode and PayPal.me, `DELETE /me` (#18; part of #26, #29) |
+| 25 Dec 2026 | [#61](https://github.com/abduljalilmemon/quittie/pull/61) | Docs: new README, €0 hosting decision and the real Render setup in `deployment.md` |
 | 25 Dec 2026 | [#65](https://github.com/abduljalilmemon/quittie/pull/65) | Mobile skeleton (Danish): Expo app in `mobile/`: Expo Router, theme from the mobile design, shared UI components, money formatting and parsing in integer cents, tests |
+| 25 Dec 2026 | [#66](https://github.com/abduljalilmemon/quittie/pull/66) | Mobile app (Danish): Supabase login, sign-up, password reset and email links, profile from `GET /me`, backend client with timeout for Render's cold start |
+| 25 Dec 2026 | [#64](https://github.com/abduljalilmemon/quittie/pull/64) | Web app (Shaheryar): expenses, balances and dashboard from the API |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
@@ -41,8 +45,7 @@ Last updated: 24 Dec 2026
 
 | PR | What |
 | --- | --- |
-| [#61](https://github.com/abduljalilmemon/quittie/pull/61) | Docs: new README, hosting decision and the real Render setup in `deployment.md` |
-| [#66](https://github.com/abduljalilmemon/quittie/pull/66) | Mobile app (Danish): Supabase login, sign-up, password reset and email links, profile from `GET /me`, backend client with timeout for Render's cold start |
+| [#62](https://github.com/abduljalilmemon/quittie/pull/62) | Sentry without personal data, a read-only weekly metrics script, and receipt scanning with the Claude API (reviewed as [#63](https://github.com/abduljalilmemon/quittie/pull/63), merged into #62). Part of #20, #31, #35 |
 
 ## Next up
 
@@ -57,6 +60,8 @@ Last updated: 24 Dec 2026
 - [ ] Connect the web app to the backend: `NEXT_PUBLIC_API_URL` on Vercel, `CORS_ORIGINS` and `WEB_APP_URL` on Render
 - [ ] Before the beta: our own email sender for Supabase, the same Postgres version locally, in CI and on Neon, a backup plan ([deployment.md](deployment.md#open-points-before-the-beta-31-jan))
 - [ ] Ask for the bank account holder's name, not a nickname (Verification of Payee): [#40](https://github.com/abduljalilmemon/quittie/issues/40)
+- [ ] After #62: set `SENTRY_DSN` and `ANTHROPIC_API_KEY` on Render
+- [ ] Web app: receipt scan screen, with the privacy notice before the first scan (`docs/api.md`, "Receipt scan")
 - [ ] GiroCode in a banking app with reference text and umlauts, and the web app on a real iPhone: [#21](https://github.com/abduljalilmemon/quittie/issues/21)
 
 ## Blockers / decisions

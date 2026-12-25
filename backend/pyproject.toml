@@ -5,12 +5,15 @@ description = "Quittie API"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
+    "anthropic>=2.25.0",
     "emoji>=2.14",
     "fastapi>=0.115",
+    "pillow>=13.0.0",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.7",
     "pyjwt[crypto]>=2.10",
     "segno>=1.6.6",
+    "sentry-sdk[fastapi]>=2.20",
     "sqlalchemy>=2.0",
     "uvicorn[standard]>=0.32",
 ]

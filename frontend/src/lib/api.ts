@@ -2,7 +2,8 @@ import { config } from "./config";
 import { getSupabase } from "./supabase";
 import { FormError } from "./useForm";
 
-const TIMEOUT_MS = 15_000;
+// The free server sleeps when nobody uses it and needs about a minute to wake up.
+const TIMEOUT_MS = 75_000;
 const RETRY_AFTER_MS = 1_000;
 
 /** An error from the backend, in the format of docs/api.md. Status 0: no answer at all. */

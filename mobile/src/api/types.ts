@@ -71,3 +71,16 @@ export type Dashboard = {
   groups: GroupSummary[];
   transfers: GroupTransfer[];
 };
+
+/** POST /groups/{id}/invites. The url opens the web app's join page. */
+export type NewInvite = {
+  token: string;
+  url: string;
+  expires_at: string;
+};
+
+/** GET /invites/{token}: no login needed, so only what the join screen shows. */
+export type InvitePreview = {
+  group: { name: string; emoji: string; member_count: number };
+  expires_at: string;
+};

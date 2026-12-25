@@ -12,8 +12,30 @@ Needs Node 20+ and the [Expo Go](https://expo.dev/go) app on an Android phone (o
 
 ```sh
 npm install
+cp .env.example .env.local   # then fill it in, see below
 npm start          # scan the QR code with Expo Go, or press "a" for the emulator
 ```
+
+### Settings (`.env.local`)
+
+| Variable | What |
+| --- | --- |
+| `EXPO_PUBLIC_SUPABASE_URL` | Supabase project URL (`https://….supabase.co`), same project as the web app |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The **publishable** key (`sb_publishable_…`). Never the secret key: everything in `EXPO_PUBLIC_*` ends up inside the app |
+| `EXPO_PUBLIC_API_URL` | Backend; defaults to `https://quittie.onrender.com` |
+
+`.env.local` is git-ignored. Restart `npm start` after changing it. If something is missing or wrong, the app shows a "Settings needed" screen instead of starting.
+
+### Email links (sign-up, password reset)
+
+Supabase sends links that open the app at `auth/confirm` and `reset-password`. Supabase only redirects to URLs on its allowlist (dashboard → Authentication → URL Configuration → Redirect URLs). It needs:
+
+- `quittie://**` for builds of the app
+- `exp://**` for Expo Go during development
+
+Open the link on the same phone that asked for it: the app logs in with PKCE, and the check needs a value kept on that phone.
+
+The backend on Render's free plan sleeps when idle; the first request can take about a minute. The app waits up to 75 s and says "Waking up the server…" after a few seconds.
 
 ## Check before you push
 
@@ -27,11 +49,12 @@ Add packages with `npx expo install <package>` (or `npx @expo/agent-cli install 
 
 | Path | What |
 | --- | --- |
-| `src/app/` | Screens only (Expo Router: each file is a route). Keep them thin |
-| `src/components/` | Shared UI: `AppText`, `Button`, `Card`, `AmountText`, `BalanceChip`, `Avatar`, `TextField`, `Screen` |
+| `src/app/` | Screens only (Expo Router: each file is a route). Keep them thin. `(app)/` holds the screens that need a login; `_layout.tsx` guards them |
+| `src/components/` | Shared UI: `AppText`, `Button`, `Card`, `AmountText`, `BalanceChip`, `Avatar`, `TextField`, `Screen`, `FormAlert`, `TextLink`, `LogoMark` |
 | `src/theme/` | Colors, type and spacing from the design. Components use these names, never raw hex values |
-| `src/lib/money.ts` | Format and parse amounts in integer cents |
-| `src/features/` | One folder per feature (auth, groups, expenses, settle-up, …), each with its API hooks and components. Comes with the next PRs |
+| `src/lib/` | `money.ts` (amounts in integer cents), `config.ts` (settings), `supabase.ts` (login client), small hooks |
+| `src/api/` | `apiFetch`: calls the backend with the login token, timeout, one retry on 503 for reads, logout on 401 |
+| `src/features/` | One folder per feature, each with its API calls, hooks and components: `auth` (log in, sign up, password reset, session), `profile` (`/me`), `setup`. Groups, expenses and settle-up come with the next PRs |
 | `assets/` | App icon and splash image (Expo's placeholders for now) |
 
 Tests sit next to the code they test (`*.test.ts(x)`).

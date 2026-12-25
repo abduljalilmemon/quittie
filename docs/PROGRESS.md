@@ -35,6 +35,9 @@ Last updated: 25 Dec 2026
 | 24 Dec 2026 | [#58](https://github.com/abduljalilmemon/quittie/pull/58) | Web app (Shaheryar): groups from the API (create, rename, balances), invite links and the join page |
 | 24 Dec 2026 | [#60](https://github.com/abduljalilmemon/quittie/pull/60) | Bank account, settlements (counted in every balance), payment details with GiroCode and PayPal.me, `DELETE /me` (#18; part of #26, #29) |
 | 25 Dec 2026 | [#61](https://github.com/abduljalilmemon/quittie/pull/61) | Docs: new README, €0 hosting decision and the real Render setup in `deployment.md` |
+| 25 Dec 2026 | [#65](https://github.com/abduljalilmemon/quittie/pull/65) | Mobile skeleton (Danish): Expo app in `mobile/`: Expo Router, theme from the mobile design, shared UI components, money formatting and parsing in integer cents, tests |
+| 25 Dec 2026 | [#66](https://github.com/abduljalilmemon/quittie/pull/66) | Mobile app (Danish): Supabase login, sign-up, password reset and email links, profile from `GET /me`, backend client with timeout for Render's cold start |
+| 25 Dec 2026 | [#64](https://github.com/abduljalilmemon/quittie/pull/64) | Web app (Shaheryar): expenses, balances and dashboard from the API |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 

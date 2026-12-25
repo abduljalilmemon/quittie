@@ -5,18 +5,18 @@ import { useCallback, useState } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
-import { Amount } from "@/components/ui/Amount";
-import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadState } from "@/components/ui/LoadState";
-import { useAppSession } from "@/features/session/AppSession";
+import { getBalances, getTransfers } from "@/features/expenses/api";
+import { ExpenseList } from "@/features/expenses/components/ExpenseList";
 import { useLoad } from "@/lib/useLoad";
 
 import { createInvite, getGroup, updateGroup } from "../api";
 import { memberCountText } from "../lib/text";
 import type { Group, Invite } from "../types";
 import { GroupForm } from "./GroupForm";
+import { GroupMoney } from "./GroupMoney";
 import { InvitePanel } from "./InvitePanel";
 
 // /groups/[groupId]: one group from the API, with edit and invite.
@@ -45,6 +45,12 @@ export function GroupScreen({ groupId }: { groupId: string }) {
 }
 
 function GroupView({ group, onChange }: { group: Group; onChange: (group: Group) => void }) {
+  const groupId = group.id;
+  const loadMoney = useCallback(async () => {
+    const [balances, transfers] = await Promise.all([getBalances(groupId), getTransfers(groupId)]);
+    return { balances, transfers };
+  }, [groupId]);
+  const money = useLoad(loadMoney);
   const [editing, setEditing] = useState(false);
   const [invite, setInvite] = useState<Invite | null>(null);
   const [inviting, setInviting] = useState(false);
@@ -78,9 +84,10 @@ function GroupView({ group, onChange }: { group: Group; onChange: (group: Group)
             <Button type="button" variant="secondary" onClick={() => setEditing(true)}>
               Edit
             </Button>
-            <Button type="button" onClick={makeInvite} disabled={inviting}>
+            <Button type="button" variant="secondary" onClick={makeInvite} disabled={inviting}>
               {inviting ? "Making link…" : "Invite"}
             </Button>
+            <ButtonLink href={`/expenses/new?group=${group.id}`}>+ Expense</ButtonLink>
           </>
         }
       />
@@ -102,37 +109,18 @@ function GroupView({ group, onChange }: { group: Group; onChange: (group: Group)
         <InvitePanel key={invite.url} invite={invite} onClose={() => setInvite(null)} />
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Balances group={group} />
-        <Card title="Expenses">
-          <p className="text-sm text-muted">Adding expenses to your groups is coming soon.</p>
-        </Card>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
+        <div className="min-w-0 xl:col-span-3">
+          <ExpenseList groupId={group.id} onChanged={money.retry} />
+        </div>
+        <div className="min-w-0 space-y-6 xl:col-span-2">
+          {money.data ? (
+            <GroupMoney {...money.data} />
+          ) : (
+            <LoadState error={money.error} retry={money.retry} />
+          )}
+        </div>
       </div>
     </>
-  );
-}
-
-function Balances({ group }: { group: Group }) {
-  const { me } = useAppSession();
-  return (
-    <Card title="Balances">
-      <ul className="space-y-2">
-        {group.members.map((m) => (
-          <li key={m.id} className="flex items-center gap-3 rounded-xl bg-white/[0.03] p-3">
-            <Avatar name={m.name} size="sm" />
-            <span className="min-w-0 flex-1 text-sm font-medium break-words">
-              {m.name}
-              {m.id === me?.id ? <span className="ml-1 text-xs text-muted">(you)</span> : null}
-            </span>
-            <span className="text-right">
-              <span className="block text-[11px] text-muted">
-                {m.balanceCents > 0 ? "gets back" : m.balanceCents < 0 ? "owes" : "settled"}
-              </span>
-              <Amount cents={m.balanceCents} />
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Card>
   );
 }

@@ -25,6 +25,7 @@ import {
   typedShares,
   validateExpense,
   type ExpenseValues,
+  type Prefill,
 } from "../lib/expenseForm";
 import type { Expense } from "../types";
 
@@ -32,6 +33,8 @@ type Props = {
   groupId: string;
   /** The expense to change. Without it: a new one. */
   expense?: Expense;
+  /** For a new expense: what to start with. Give the form a new `key` when it changes. */
+  prefill?: Prefill;
   onSaved: () => void;
   onCancel: () => void;
 };
@@ -51,13 +54,14 @@ const labelClass = "text-xs font-semibold tracking-[0.12em] text-muted uppercase
 function Form({
   groupId,
   expense,
+  prefill,
   onSaved,
   onCancel,
   members,
   myId,
 }: Props & { members: GroupMember[]; myId: string }) {
   const { values, errors, formError, pending, field, set, onSubmit } = useForm<ExpenseValues>(
-    initialValues(members, myId, expense),
+    initialValues(members, myId, expense, prefill),
     (v) => validateExpense(v, members),
     async (v) => {
       const input = toInput(v, members);

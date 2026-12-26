@@ -1,8 +1,9 @@
 <!--
 ENTWURF, keine Rechtsberatung. Vor der Veröffentlichung:
-- alle [AUSFÜLLEN: ...] ausfüllen
+- alle [AUSFÜLLEN: ...] ausfüllen, außer der Postanschrift (siehe unten)
 - alle [PRÜFEN: ...] prüfen und die Markierung entfernen
 - gleich halten mit der englischen Fassung (privacy.md)
+Niemals eine private Postanschrift in dieses Repo committen (es ist öffentlich). Der Platzhalter [AUSFÜLLEN: Postanschrift] bleibt hier. Wo die Anschrift hinkommt, entscheiden wir, wenn die Webseite gebaut wird.
 Die App ist zurzeit nur auf Englisch, daher nennt dieser Text die Knöpfe mit ihrem englischen Namen.
 -->
 

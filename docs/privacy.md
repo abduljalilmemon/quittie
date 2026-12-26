@@ -1,8 +1,9 @@
 <!--
 DRAFT, not legal advice. Before publishing:
-- fill in every [FILL IN: ...]
+- fill in every [FILL IN: ...], except the postal address (see below)
 - check every [CHECK: ...] and remove the marker
 - keep the German version (privacy.de.md) in step with this one
+Never commit a private postal address to this repo (it is public). The [FILL IN: postal address] placeholder stays here. We decide where the address goes when the web page is built.
 -->
 
 # Privacy notice

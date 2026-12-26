@@ -8,6 +8,8 @@ A step-by-step test of the live app on a phone, with two accounts. It takes abou
 ## Before you start
 
 - **Two email addresses** you can open on the phone. Call the accounts **A** (you) and **B** (the second person).
+- **Both addresses must belong to members of our Supabase team.** Until we have our own email sender, Supabase's built-in sender only delivers to team members' addresses, and only a few emails per hour. With any other address, no confirmation or reset email arrives. So use your own address for A and a teammate's for B (with the teammate there to open the email), or two addresses of team members you can open yourself.
+- **Space out the emails.** The test sends at least three (two sign-ups and one password reset). If an email doesn't arrive, wait an hour before trying again, and don't tap **Resend email** many times.
 - **Two browser windows on one phone**: A in a normal tab, B in a private tab (Safari: Private; Chrome: Incognito). They don't share the login. A second phone works too.
 - **Your own bank account** for A, and a banking app with a QR scanner (GiroCode, sometimes called "Foto-Überweisung"). You can't scan your own screen, so show the QR code on a second device, or take a screenshot if your banking app can read QR codes from photos.
 - A **PayPal.me name** for A (optional, for step 8).

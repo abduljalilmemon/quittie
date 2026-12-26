@@ -24,15 +24,20 @@ export function selectableMembers(members: GroupMember[], expense?: Expense): Gr
   return members.filter((m) => !m.deleted || onIt.has(m.id));
 }
 
+/** What a new expense starts with, for example from a receipt. Null: leave it to the user. */
+export type Prefill = { title: string | null; amountCents: number | null; date: string | null };
+
 export function initialValues(
   members: GroupMember[],
   myId: string,
   expense?: Expense,
+  prefill?: Prefill,
 ): ExpenseValues {
+  const amountCents = expense?.amountCents ?? prefill?.amountCents;
   const values: ExpenseValues = {
-    title: expense?.title ?? "",
-    amount: expense ? centsToInput(expense.amountCents) : "",
-    date: expense?.date ?? dateFromToday(),
+    title: expense?.title ?? prefill?.title ?? "",
+    amount: amountCents ? centsToInput(amountCents) : "",
+    date: expense?.date ?? prefill?.date ?? dateFromToday(),
     paidById: expense?.paidBy.id ?? myId,
     splitType: expense?.splitType ?? "equal",
   };

@@ -26,6 +26,10 @@ npm start          # scan the QR code with Expo Go, or press "a" for the emulato
 
 `.env.local` is git-ignored. Restart `npm start` after changing it. If something is missing or wrong, the app shows a "Settings needed" screen instead of starting.
 
+### Invite links
+
+An invite is `https://<web app>/join/<token>`. Until the web app serves `/.well-known/assetlinks.json`, Android opens these in the browser; in the app, "Got an invite link? Join a group" on the home screen takes a pasted link. `quittie://join/<token>` opens the app directly.
+
 ### Email links (sign-up, password reset)
 
 Supabase sends links that open the app at `auth/confirm` and `reset-password`. Supabase only redirects to URLs on its allowlist (dashboard → Authentication → URL Configuration → Redirect URLs). It needs:
@@ -50,11 +54,11 @@ Add packages with `npx expo install <package>` (or `npx @expo/agent-cli install 
 | Path | What |
 | --- | --- |
 | `src/app/` | Screens only (Expo Router: each file is a route). Keep them thin. `(app)/` holds the screens that need a login; `_layout.tsx` guards them |
-| `src/components/` | Shared UI: `AppText`, `Button`, `Card`, `AmountText`, `BalanceChip`, `Avatar`, `TextField`, `Screen`, `FormAlert`, `TextLink`, `LogoMark` |
+| `src/components/` | Shared UI: `AppText`, `Button`, `Card`, `AmountText`, `BalanceChip`, `Avatar`, `TextField`, `Screen`, `FormAlert`, `TextLink`, `LogoMark`, `LoadState` (loading and error), `PressableRow` |
 | `src/theme/` | Colors, type and spacing from the design. Components use these names, never raw hex values |
 | `src/lib/` | `money.ts` (amounts in integer cents), `config.ts` (settings), `supabase.ts` (login client), small hooks |
 | `src/api/` | `apiFetch`: calls the backend with the login token, timeout, one retry on 503 for reads, logout on 401 |
-| `src/features/` | One folder per feature, each with its API calls, hooks and components: `auth` (log in, sign up, password reset, session), `profile` (`/me`), `setup`. Groups, expenses and settle-up come with the next PRs |
+| `src/features/` | One folder per feature, each with its API calls, hooks and components: `auth` (log in, sign up, password reset, session), `home` (`/dashboard`), `groups` (list, create, balances), `invites` (share a link, join), `profile` (`/me`), `setup`. Expenses and settle-up come with the next PRs |
 | `assets/` | App icon and splash image (Expo's placeholders for now) |
 
 Tests sit next to the code they test (`*.test.ts(x)`).

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors, space } from "@/theme";
@@ -8,15 +8,33 @@ type Props = {
   children: ReactNode;
   /** Scroll when the content is taller than the screen (default). */
   scroll?: boolean;
+  /** Pull down to reload: the screen shows the spinner while `refreshing` is true. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  /** Below a navigation header, which already keeps clear of the status bar. */
+  underHeader?: boolean;
 };
 
 /** Every screen starts with this: safe-area insets, the mist background, the usual padding. */
-export function Screen({ children, scroll = true }: Props) {
+export function Screen({ children, scroll = true, onRefresh, refreshing = false, underHeader = false }: Props) {
   return (
-    <SafeAreaView style={styles.fill} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.fill} edges={underHeader ? ["left", "right"] : ["top", "left", "right"]}>
       <KeyboardShift>
         {scroll ? (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              onRefresh ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  colors={[colors.primary]}
+                  tintColor={colors.primary}
+                />
+              ) : undefined
+            }
+          >
             {children}
           </ScrollView>
         ) : (

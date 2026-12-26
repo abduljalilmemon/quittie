@@ -1,6 +1,5 @@
-import { HomePlaceholder } from "@/features/profile/components/HomePlaceholder";
+import { HomeScreen } from "@/features/home/HomeScreen";
 
-// The real home screen (groups, balances) comes with the groups PR.
-export default function HomeScreen() {
-  return <HomePlaceholder />;
+export default function Home() {
+  return <HomeScreen />;
 }

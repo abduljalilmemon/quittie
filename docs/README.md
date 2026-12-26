@@ -11,3 +11,6 @@ Shared decisions and write-ups. Each area owner writes the docs for their area.
 | [github-settings-checklist.md](github-settings-checklist.md) | Branch protection and project board setup |
 | [deployment.md](deployment.md) | Where the backend, database, login and web app run, and why. The Render setup |
 | [api.md](api.md) | API contract between web app and backend. Every endpoint in it is built |
+| [privacy.md](privacy.md) | Privacy notice draft (English), with the open points to fill in |
+| [privacy.de.md](privacy.de.md) | The same privacy notice in German (Datenschutzerklärung) |
+| [beta-checklist.md](beta-checklist.md) | Step-by-step test of the live app on a phone, with two accounts |

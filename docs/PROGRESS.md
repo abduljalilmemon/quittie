@@ -63,6 +63,7 @@ Last updated: 25 Dec 2026
 - [ ] After #62: set `SENTRY_DSN` and `ANTHROPIC_API_KEY` on Render
 - [ ] Web app: receipt scan screen, with the privacy notice before the first scan (`docs/api.md`, "Receipt scan")
 - [ ] GiroCode in a banking app with reference text and umlauts, and the web app on a real iPhone: [#21](https://github.com/abduljalilmemon/quittie/issues/21)
+- [ ] Privacy notice draft in [privacy.md](privacy.md) and [privacy.de.md](privacy.de.md): fill in the contact details and the open points, then a page in the web app. Before the beta: run [beta-checklist.md](beta-checklist.md) on a phone
 
 ## Blockers / decisions
 

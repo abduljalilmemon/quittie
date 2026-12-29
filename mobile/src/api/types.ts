@@ -15,3 +15,59 @@ export type Me = {
   paypal_me: string | null;
   bank_account: BankAccount | null;
 };
+
+/** Someone in a list: `deleted` is only there (and true) for a user who deleted their account. */
+export type Person = {
+  id: string;
+  name: string;
+  deleted?: boolean;
+};
+
+export type GroupRef = {
+  id: string;
+  name: string;
+};
+
+/** GET /groups items and GET /dashboard → groups. A positive balance means the group owes you. */
+export type GroupSummary = {
+  id: string;
+  name: string;
+  emoji: string;
+  member_count: number;
+  your_balance_cents: number;
+};
+
+/** A member with their balance in the group. All balances of a group add up to 0. */
+export type Member = {
+  id: string;
+  name: string;
+  balance_cents: number;
+  deleted: boolean;
+};
+
+/** GET /groups/{id}, POST /groups, PATCH /groups/{id}. Members are sorted by name. */
+export type GroupDetail = {
+  id: string;
+  name: string;
+  emoji: string;
+  created_at: string;
+  members: Member[];
+  your_balance_cents: number;
+};
+
+/** A suggested payment: from_user pays to_user. */
+export type Transfer = {
+  from_user: Person;
+  to_user: Person;
+  amount_cents: number;
+};
+
+export type GroupTransfer = Transfer & { group: GroupRef };
+
+/** GET /dashboard. `recent_expenses` is left out until a screen shows it. */
+export type Dashboard = {
+  user: Person;
+  totals: { owed_to_you_cents: number; you_owe_cents: number; net_cents: number };
+  groups: GroupSummary[];
+  transfers: GroupTransfer[];
+};

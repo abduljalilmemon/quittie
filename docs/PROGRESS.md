@@ -2,14 +2,14 @@
 
 A short log of where we are. Update it in every PR (see [CONTRIBUTING.md](../CONTRIBUTING.md)). The plan itself is in [PLAN.md](PLAN.md).
 
-Last updated: 25 Dec 2026
+Last updated: 29 Dec 2026
 
 ## Current week
 
 **Week 0: Holidays** (21 Dec 2026 – 3 Jan 2027): repo foundation and kickoff prep.
 
 - **The backend is live since 24 Dec 2026** on Render with its database on Neon: https://quittie.onrender.com/health (sleeps after 15 quiet minutes, then takes about a minute to wake up).
-- **The web app (https://quittie.vercel.app) uses the backend since 25 Dec 2026**: groups, invites, expenses, balances, settling up with GiroCode or PayPal.me, the bank account and account deletion. Receipt scanning isn't in the web app yet.
+- **The web app (https://quittie.vercel.app) uses the backend since 25 Dec 2026**: groups, invites, expenses, balances, settling up with GiroCode or PayPal.me, the bank account, account deletion and the receipt scan screen. Receipt scanning answers "not available" until `ANTHROPIC_API_KEY` is set on Render.
 - **Sentry and receipt scanning are built (#62) but off** until `SENTRY_DSN` and `ANTHROPIC_API_KEY` are set on Render.
 
 ## Done
@@ -40,6 +40,8 @@ Last updated: 25 Dec 2026
 | 25 Dec 2026 | [#64](https://github.com/abduljalilmemon/quittie/pull/64) | Web app (Shaheryar): expenses, balances and dashboard from the API |
 | 25 Dec 2026 | [#67](https://github.com/abduljalilmemon/quittie/pull/67) | Web app (Shaheryar): settle up with GiroCode and PayPal.me, recording payments, bank account and account deletion |
 | 25 Dec 2026 | [#62](https://github.com/abduljalilmemon/quittie/pull/62) | Sentry without personal data, a read-only weekly metrics script, and receipt scanning with the Claude API (reviewed as [#63](https://github.com/abduljalilmemon/quittie/pull/63)). Part of #20, #31, #35 |
+| 26 Dec 2026 | [#68](https://github.com/abduljalilmemon/quittie/pull/68) | Web app (Shaheryar): scan a receipt to fill in an expense, with the Anthropic notice before the first photo. Part of #35 |
+| 26 Dec 2026 | [#69](https://github.com/abduljalilmemon/quittie/pull/69) | Mobile app (Danish): home with totals, suggested transfers and your groups from `GET /dashboard`, new group, group screen with everyone's balance |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
@@ -64,7 +66,7 @@ Last updated: 25 Dec 2026
 - [ ] Before the beta: our own email sender for Supabase, a backup plan ([deployment.md](deployment.md#open-points-before-the-beta-31-jan))
 - [ ] Ask for the bank account holder's name, not a nickname (Verification of Payee): [#40](https://github.com/abduljalilmemon/quittie/issues/40)
 - [ ] After #62: set `SENTRY_DSN` on Render. `ANTHROPIC_API_KEY` stays empty until we decide if we pay for receipt scans
-- [ ] Web app: receipt scan screen, with the privacy notice before the first scan (`docs/api.md`, "Receipt scan")
+- [x] Web app: receipt scan screen, with the privacy notice before the first scan (#68, 26 Dec)
 - [ ] Decide if we pay for receipt scans: each scan sent to the Claude API costs money (capped by `RECEIPT_SCANS_PER_DAY`)
 - [ ] GiroCode in a banking app with reference text and umlauts, and the web app on a real iPhone: [#21](https://github.com/abduljalilmemon/quittie/issues/21)
 

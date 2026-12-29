@@ -31,9 +31,11 @@ type Props = {
   size?: number;
   /** Rounded square for groups, circle for people. */
   shape?: "circle" | "square";
+  /** Shown instead of the initial, e.g. a group's emoji. */
+  label?: string;
 };
 
-export function Avatar({ id, name, size = 44, shape = "circle" }: Props) {
+export function Avatar({ id, name, size = 44, shape = "circle", label }: Props) {
   const tone = tones[toneIndex(id)] ?? tones[0]!;
   return (
     <View
@@ -50,7 +52,7 @@ export function Avatar({ id, name, size = 44, shape = "circle" }: Props) {
       ]}
     >
       <AppText color={tone.text} style={{ fontFamily: fonts.display, fontSize: size * 0.4 }}>
-        {initial(name)}
+        {label ?? initial(name)}
       </AppText>
     </View>
   );

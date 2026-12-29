@@ -94,7 +94,7 @@ The API does everything below. The last column says what you can already do in t
 | Pay back with GiroCode or PayPal.me | ✅ | ✅ |
 | Settle up: mark a payment as done | ✅ | ✅ |
 | Delete your account | ✅ | ✅ |
-| Scan a receipt photo to fill in an expense (off without an AI key) | ✅ | Not yet |
+| Scan a receipt photo to fill in an expense (off without an AI key) | ✅ | ✅ Asks before the first photo |
 
 Euro only for now. Payment reminders may come later ([plan](docs/PLAN.md)).
 

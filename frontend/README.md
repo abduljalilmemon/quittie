@@ -63,6 +63,7 @@ src/
 │   └── groups/               api.ts (groups, invites), GroupsScreen, GroupScreen, JoinPanel
 │   └── health/               ApiStatus (GET /health)
 │   └── expenses/             api.ts (expenses, balances, transfers), ExpenseForm, ExpenseList
+│   └── receipts/             api.ts (POST /receipts/scan), ReceiptScan
 │   └── settle-up/            api.ts (payment details, settlements), LiveSettleUp, PaymentList
 │   └── settings/             SettingsPanel, DeleteAccount
 └── lib/                      App-wide helpers: config (env), api (backend calls), supabase, useForm, cn, money (cents -> €)

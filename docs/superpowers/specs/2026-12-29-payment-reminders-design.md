@@ -45,10 +45,11 @@ Paid options are out: WhatsApp messages sent by Quittie itself (Meta's Business 
 - **Sharing:**
   1. If `navigator.share` exists, call it, **also on a computer**.
   2. If not, open `https://wa.me/?text=` followed by the text, encoded with `encodeURIComponent`.
+  3. If the WhatsApp tab doesn't open, show a normal **Open WhatsApp** link with the same address, which the user can tap. This happens when the share sheet failed first: the browser may then block a tab that opens by itself (`window.open` returns `null`).
 - **Closing the share sheet** throws `AbortError`. Ignore it, with no error and no message.
 - **No success message.**
 
-## Left to the builder (my calls, Jay can overrule)
+## Smaller calls (by Claude, approved by Jay on 29 Dec)
 
 - **Line break:** the text has one line break, before "You can see how to pay here".
 - **Everything in `text`:** pass the whole message, link included, as `text` only: `navigator.share({ text })`, with no `url` field. Some apps, WhatsApp among them, drop either the text or the url when both are given.
@@ -56,9 +57,9 @@ Paid options are out: WhatsApp messages sent by Quittie itself (Meta's Business 
 - **Group emoji:** `GET /dashboard` → `transfers[].group` has no emoji. Take it from `groups[]` in the same response, matched by group id, and add it to the frontend `Settlement` type (for example as `groupEmoji`). If it's missing, leave the emoji out and keep only the name. No backend change.
 - **The name** is `person` as shown in the row, the name the user chose. Don't try to split out a first name.
 - **Deleted users:** hide Remind when the other person is a deleted account. Nobody can be reached under "Deleted user". In the API that person has `"deleted": true`; today the frontend `Settlement` type drops this flag, so it needs a field for it.
-- **Other `navigator.share` errors**, for example `NotAllowedError`: open the WhatsApp link instead.
+- **Other `navigator.share` errors**, for example `NotAllowedError`: open the WhatsApp link instead, with step 3 if the browser blocks it.
 - **Tests:** the message text, including that it has no `@` and no `IBAN`, the `wa.me` fallback when `navigator.share` is missing, and that `AbortError` shows nothing.
 
 ## Done when
 
-On a real iPhone (Safari) and Android phone (Chrome), tapping Remind on a "You get" row opens the share sheet with the text above, and closing the sheet shows nothing. In Firefox on a computer, which has no `navigator.share`, it opens WhatsApp's page with the same text.
+On a real iPhone (Safari) and Android phone (Chrome), tapping Remind on a "You get" row opens the share sheet with the text above, and closing the sheet shows nothing. In Firefox on a computer, which has no `navigator.share`, it opens WhatsApp's page with the same text. If the browser blocks that tab, an **Open WhatsApp** link appears and works when tapped.

@@ -2,7 +2,7 @@
 
 A short log of where we are. Update it in every PR (see [CONTRIBUTING.md](../CONTRIBUTING.md)). The plan itself is in [PLAN.md](PLAN.md).
 
-Last updated: 25 Dec 2026
+Last updated: 29 Dec 2026
 
 ## Current week
 
@@ -64,6 +64,7 @@ Last updated: 25 Dec 2026
 - [ ] Web app: receipt scan screen, with the privacy notice before the first scan (`docs/api.md`, "Receipt scan")
 - [ ] GiroCode in a banking app with reference text and umlauts, and the web app on a real iPhone: [#21](https://github.com/abduljalilmemon/quittie/issues/21)
 - [ ] Privacy notice draft in [privacy.md](privacy.md) and [privacy.de.md](privacy.de.md): fill in the contact details and the open points, then a page in the web app. Before the beta: run [beta-checklist.md](beta-checklist.md) on a phone
+- [ ] Web app (Shaheryar): the Remind button on the Settle up page shares a ready message (WhatsApp or the share sheet). No backend change. Design: [payment reminders](superpowers/specs/2026-12-29-payment-reminders-design.md)
 
 ## Blockers / decisions
 

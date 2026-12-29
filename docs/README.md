@@ -14,3 +14,4 @@ Shared decisions and write-ups. Each area owner writes the docs for their area.
 | [privacy.md](privacy.md) | Privacy notice draft (English), with the open points to fill in |
 | [privacy.de.md](privacy.de.md) | The same privacy notice in German (Datenschutzerklärung) |
 | [beta-checklist.md](beta-checklist.md) | Step-by-step test of the live app on a phone, with two accounts |
+| [superpowers/specs/](superpowers/specs/) | Design notes for features before they are built, e.g. [payment reminders](superpowers/specs/2026-12-29-payment-reminders-design.md) |

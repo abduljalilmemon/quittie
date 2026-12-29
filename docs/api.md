@@ -350,6 +350,17 @@ Errors:
 
 Text on the receipt is treated as data, never as instructions: the AI has no tools, must answer in a fixed format, and every value is checked again by the backend.
 
+## Payment reminders (web app only, no endpoint)
+
+The **Remind** button needs **no backend call**. The web app writes the message from data it already has in `GET /dashboard`. The user then sends the message from their own phone (share sheet, or WhatsApp). Quittie sends nothing and stores nothing. Design: [payment reminders](superpowers/specs/2026-12-29-payment-reminders-design.md).
+
+- **Where:** on the Settle up page, only for "You get" transfers (you are `to_user`). Not for a `from_user` with `"deleted": true`.
+- **Text:** `Hi {from_user.name}, to settle {emoji} {group.name}, please pay me {amount_cents as 12,50 €}.` then `You can see how to pay here: {web app}/settle-up`.
+  - `transfers[].group` has no emoji. Take it from `groups[]` in the same response, by `id`.
+- **Never in the message:** IBAN, BIC, account holder, PayPal.me name or link, email. Payment details stay behind the login ([`GET /groups/{group_id}/payment-details`](#get-groupsgroup_idpayment-detailsto_user_idamount_cents)).
+- **Never show "Reminder sent".** The app can't know whether the message was sent.
+- **Later, maybe after the beta:** the backend remembers the last reminder ("Reminded 2 days ago"). It gets an endpoint here if we build it.
+
 ## Who sees what
 
 | Data | Who sees it | Where |
@@ -388,4 +399,4 @@ The frontend types in `frontend/src/features/dashboard/types.ts` and where their
 
 ## Not in this contract
 
-Payment reminders (the "Remind" button, "if time allows"), leaving or deleting groups, revoking invite links, multi-currency. They get their own section here when they're planned.
+Leaving or deleting groups, revoking invite links, multi-currency. They get their own section here when they're planned.

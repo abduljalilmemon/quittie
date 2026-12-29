@@ -53,6 +53,7 @@ Email: [FILL IN: contact address]
 - Your **login session** (from Supabase), so you stay logged in.
 - An **invite link you opened** before logging in, so the app can take you back to it. It's removed when it's used or has expired.
 - Your **email address** between signing up and confirming it, for the "Resend email" button. It's gone when you close the tab.
+- That you **agreed to the receipt scan notice**, so the app doesn't ask again on this device. It's saved with your account's ID, and it stays until you clear the browser's data. It isn't removed when you log out or delete your account.
 
 We use no cookies or storage for ads, tracking or analytics.
 

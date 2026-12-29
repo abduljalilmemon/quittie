@@ -54,6 +54,7 @@ E-Mail: [AUSFÜLLEN: Kontaktadresse]
 - Deine **Anmeldung** (von Supabase), damit du angemeldet bleibst.
 - Ein **Einladungslink, den du vor dem Anmelden geöffnet hast**, damit die App dich danach dorthin zurückbringt. Er wird gelöscht, wenn er benutzt wurde oder abgelaufen ist.
 - Deine **E-Mail-Adresse** zwischen Registrierung und Bestätigung, für den Knopf „Resend email“. Sie ist weg, wenn du den Tab schließt.
+- Dass du dem **Hinweis zum Beleg-Scan zugestimmt** hast, damit die App auf diesem Gerät nicht noch einmal fragt. Das wird mit der ID deines Kontos gespeichert und bleibt, bis du die Daten des Browsers löschst. Beim Abmelden oder Löschen des Kontos wird es nicht entfernt.
 
 Wir verwenden keine Cookies oder Speicher für Werbung, Tracking oder Analyse.
 

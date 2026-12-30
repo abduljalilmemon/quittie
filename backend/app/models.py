@@ -15,6 +15,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Integer,
     LargeBinary,
     String,
     UniqueConstraint,
@@ -23,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.money import MAX_AMOUNT_CENTS
+from app.money import MAX_AMOUNT_CENTS, MAX_WEIGHT
 
 AMOUNT_IN_RANGE = f"amount_cents BETWEEN 1 AND {MAX_AMOUNT_CENTS}"
 
@@ -90,7 +91,7 @@ class Expense(Base):
     __tablename__ = "expenses"
     __table_args__ = (
         CheckConstraint(AMOUNT_IN_RANGE, name="amount_in_range"),
-        CheckConstraint("split_type IN ('equal', 'exact')", name="known_split_type"),
+        CheckConstraint("split_type IN ('equal', 'exact', 'shares')", name="known_split_type"),
         UniqueConstraint("id", "group_id"),  # target of expense_shares' foreign key
         member_fk("paid_by_id"),
         member_fk("created_by_id"),
@@ -111,11 +112,16 @@ class Expense(Base):
 
 
 class ExpenseShare(Base):
-    """One participant's share. The shares of an expense add up to its amount (checked in code)."""
+    """One participant's share. The shares of an expense add up to its amount (checked in code).
+
+    weight is set only for split_type "shares" (the ratio, kept so an edit shows it again);
+    it is NULL for equal and exact splits (checked in code: the rule spans two tables).
+    """
 
     __tablename__ = "expense_shares"
     __table_args__ = (
         CheckConstraint("amount_cents >= 0", name="amount_not_negative"),
+        CheckConstraint(f"weight BETWEEN 1 AND {MAX_WEIGHT}", name="weight_in_range"),
         ForeignKeyConstraint(
             ["expense_id", "group_id"], ["expenses.id", "expenses.group_id"], ondelete="CASCADE"
         ),
@@ -126,6 +132,7 @@ class ExpenseShare(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     group_id: Mapped[uuid.UUID]
     amount_cents: Mapped[int] = mapped_column(BigInteger)
+    weight: Mapped[int | None] = mapped_column(Integer)
 
 
 class BankAccount(Base):

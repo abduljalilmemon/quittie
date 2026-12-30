@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 from alembic import command
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
 from app.db import engine
@@ -61,6 +61,112 @@ def test_migration_downgrades_and_upgrades_again(migrated):
     assert "expense_shares" in tables
 
 
+BEFORE_SHARES = "17b4188e4f21"  # the migration before the shares split
+
+
+def stored_expenses(ids) -> dict:
+    """{expense id: (split_type, {user id: (amount_cents, weight or "no column")})}."""
+    has_weight = "weight" in {c["name"] for c in inspect(engine).get_columns("expense_shares")}
+    weight = "weight" if has_weight else "NULL"
+    with engine.connect() as c:
+        types = dict(
+            c.execute(
+                text("SELECT id, split_type FROM expenses WHERE id = ANY(:ids)"), {"ids": ids}
+            ).all()
+        )
+        result = {eid: (t, {}) for eid, t in types.items()}
+        for eid, uid, cents, w in c.execute(
+            text(
+                f"SELECT expense_id, user_id, amount_cents, {weight} FROM expense_shares"
+                " WHERE expense_id = ANY(:ids)"
+            ),
+            {"ids": ids},
+        ):
+            result[eid][1][uid] = (cents, w if has_weight else "no column")
+    return result
+
+
+def test_shares_migration_keeps_every_cent(migrated):
+    config = alembic_config()
+    sara, jonas, gid = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    equal_id, exact_id, shares_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+
+    def add_expense(c, eid, split_type, shares):
+        c.execute(
+            text(
+                "INSERT INTO expenses (id, group_id, title, amount_cents, date, paid_by_id,"
+                " split_type, created_by_id) VALUES (:id, :g, 'Trip', :amount, '2026-12-20',"
+                " :sara, :type, :sara)"
+            ),
+            {
+                "id": eid,
+                "g": gid,
+                "amount": sum(s[1] for s in shares),
+                "sara": sara,
+                "type": split_type,
+            },
+        )
+        for uid, cents, *weight in shares:
+            c.execute(
+                text(
+                    "INSERT INTO expense_shares (expense_id, user_id, group_id, amount_cents"
+                    + (", weight" if weight else "")
+                    + ") VALUES (:e, :u, :g, :cents"
+                    + (", :w" if weight else "")
+                    + ")"
+                ),
+                {"e": eid, "u": uid, "g": gid, "cents": cents, "w": weight[0] if weight else None},
+            )
+
+    command.downgrade(config, BEFORE_SHARES)
+    try:
+        with engine.begin() as c:
+            for uid, name in ((sara, "Sara"), (jonas, "Jonas")):
+                c.execute(
+                    text("INSERT INTO users (id, name) VALUES (:id, :n)"), {"id": uid, "n": name}
+                )
+            c.execute(
+                text("INSERT INTO groups (id, name, emoji) VALUES (:g, 'Trip', '🏖')"), {"g": gid}
+            )
+            for uid in (sara, jonas):
+                c.execute(
+                    text("INSERT INTO group_members (group_id, user_id) VALUES (:g, :u)"),
+                    {"g": gid, "u": uid},
+                )
+            add_expense(c, equal_id, "equal", [(sara, 334), (jonas, 333)])
+            add_expense(c, exact_id, "exact", [(sara, 700), (jonas, 0)])
+        before = stored_expenses([equal_id, exact_id])
+
+        # Upgrade: existing expenses keep their type and cents, with no weights.
+        command.upgrade(config, "head")
+        after = stored_expenses([equal_id, exact_id])
+        assert after == {
+            eid: (t, {u: (cents, None) for u, (cents, _) in shares.items()})
+            for eid, (t, shares) in before.items()
+        }
+
+        with engine.begin() as c:
+            add_expense(c, shares_id, "shares", [(sara, 6667, 2), (jonas, 3333, 1)])
+
+        # Downgrade: the shares expense becomes exact with the same cents.
+        command.downgrade(config, BEFORE_SHARES)
+        assert stored_expenses([shares_id]) == {
+            shares_id: ("exact", {sara: (6667, "no column"), jonas: (3333, "no column")})
+        }
+        command.upgrade(config, "head")
+        assert stored_expenses([shares_id, equal_id]) == {
+            shares_id: ("exact", {sara: (6667, None), jonas: (3333, None)}),
+            equal_id: after[equal_id],
+        }
+    finally:
+        command.upgrade(config, "head")
+        with engine.begin() as c:
+            c.execute(text("DELETE FROM expenses WHERE group_id = :g"), {"g": gid})
+            c.execute(text("DELETE FROM group_members WHERE group_id = :g"), {"g": gid})
+            c.execute(text("DELETE FROM groups WHERE id = :g"), {"g": gid})
+            c.execute(text("DELETE FROM users WHERE id IN (:a, :b)"), {"a": sara, "b": jonas})
+
+
 def test_amount_up_to_the_girocode_maximum_is_stored_exactly(db):
     sara = make_user(db)
     expense = make_expense(db, make_group(db, sara), sara, amount_cents=MAX_CENTS)
@@ -78,9 +184,11 @@ def test_expense_amount_out_of_range_is_rejected(db, amount_cents):
         make_expense(db, group, sara, amount_cents=amount_cents)
 
 
-def test_expense_split_type_must_be_equal_or_exact(db):
+def test_expense_split_type_must_be_equal_exact_or_shares(db):
     sara = make_user(db)
     group = make_group(db, sara)
+    for split_type in ("equal", "exact", "shares"):
+        make_expense(db, group, sara, split_type=split_type)
     with pytest.raises(IntegrityError, match="ck_expenses_known_split_type"):
         make_expense(db, group, sara, split_type="percent")
 
@@ -92,9 +200,13 @@ def test_payer_must_be_a_member_of_the_group(db):
         make_expense(db, group, stranger, created_by=sara)
 
 
-def share(expense, user, amount_cents) -> ExpenseShare:
+def share(expense, user, amount_cents, weight=None) -> ExpenseShare:
     return ExpenseShare(
-        expense_id=expense.id, group_id=expense.group_id, user_id=user.id, amount_cents=amount_cents
+        expense_id=expense.id,
+        group_id=expense.group_id,
+        user_id=user.id,
+        amount_cents=amount_cents,
+        weight=weight,
     )
 
 
@@ -107,6 +219,24 @@ def test_share_can_be_zero_but_not_negative(db):
     with pytest.raises(IntegrityError, match="ck_expense_shares_amount_not_negative"):
         db.add(share(expense, mia, -1))
         db.flush()
+
+
+def test_share_weight_is_empty_or_from_1_to_10000(db):
+    sara, jonas, mia = make_user(db), make_user(db, "Jonas"), make_user(db, "Mia")
+    expense = make_expense(db, make_group(db, sara, jonas, mia), sara, split_type="shares")
+    db.add_all([share(expense, sara, 1000), share(expense, jonas, 0, weight=1)])
+    db.add(share(expense, mia, 0, weight=10000))
+    db.flush()
+    db.expire_all()
+    stored = db.get(ExpenseShare, (expense.id, mia.id)).weight
+    assert (stored, type(stored)) == (10000, int)
+    for weight in (0, -1, 10001):
+        with (
+            db.begin_nested(),
+            pytest.raises(IntegrityError, match="ck_expense_shares_weight_in_range"),
+        ):
+            db.get(ExpenseShare, (expense.id, mia.id)).weight = weight
+            db.flush()
 
 
 def test_share_user_must_be_a_member_of_the_group(db):

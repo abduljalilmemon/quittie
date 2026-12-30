@@ -72,9 +72,55 @@ def split_equal(total_cents: int, member_ids: list) -> dict:
 
 The user types each share. The backend checks that the shares add up to the total and that none is negative. No rounding happens.
 
-### Later: percentages or shares (weights)
+### Split by shares (weights)
 
-Use the **largest remainder** method: give everyone the rounded-down amount, then hand out the leftover cents one each, to the largest fractional parts first. Ties are broken by stable order.
+Each participant has a **whole-number weight** from 1 to 10,000. For example, someone who pays for their partner too counts 2. Someone who isn't part of the expense is left out; nobody has weight 0. The split uses the **largest remainder** method, with integers only:
+
+```
+W         = sum of all weights
+share     = total * weight // W     (integer division: rounded down)
+remainder = total * weight %  W     (how much was rounded away, in 1/W cents)
+leftover  = total - sum of shares   (always 0 .. n-1)
+```
+
+The **`leftover` participants with the largest `remainder`** get **1 extra cent** each. Equal remainders go by stable order (member id). So **equal weights always give exactly the equal split**.
+
+Worked example: 10.00 € (1000), weights A 1, B 2, C 4, so W = 7:
+
+| | A (1) | B (2) | C (4) | Sum |
+| --- | --- | --- | --- | --- |
+| `1000 * weight` | 1000 | 2000 | 4000 | |
+| `// 7` (rounded down) | 142 | 285 | 571 | 998 |
+| `% 7` (remainder) | 6 | 5 | 3 | |
+| leftover 1000 − 998 = **2**, to the largest remainders | +1 | +1 | | |
+| **Share** | **143** | **286** | **571** | **1000** |
+
+Here A, with the lowest weight, gets an extra cent before C. Only the remainders decide, not the weights. More examples:
+
+| Total | Weights (by id) | Shares | Why |
+| --- | --- | --- | --- |
+| 10000 (€100.00) | A 2, B 1 | A 6667, B 3333 | remainders 2 and 1: A gets the cent |
+| 10 | A 1, B 2 | A 3, B 7 | remainders 1 and 2: B gets the cent, not the lower id |
+| 10 | A 1, B 3 | A 3, B 7 | remainders 2 and 2: a tie, so the lower id A gets it |
+| 1001 | A 3, B 3, C 3 | A 334, B 334, C 333 | the same as the equal split |
+
+In Python (`split_shares` in `backend/app/money.py`):
+
+```python
+def split_shares(total_cents: int, weights: dict) -> dict:
+    ids = sorted(weights)
+    w = sum(weights.values())
+    shares = {m: total_cents * weights[m] // w for m in ids}
+    leftover = total_cents - sum(shares.values())
+    # sorted() is stable: equal remainders stay in id order
+    for m in sorted(ids, key=lambda m: -(total_cents * weights[m] % w))[:leftover]:
+        shares[m] += 1
+    return shares
+```
+
+Never multiply by a float ratio such as `weight / W`: at large amounts the result is off by a cent.
+
+Maybe later: a percent mode (60 % / 40 % already works as weights 60 and 40), and weights saved per group.
 
 ## 5. Balances
 

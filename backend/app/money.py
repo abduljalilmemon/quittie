@@ -71,6 +71,40 @@ def split_exact[K](total_cents: int, shares: Iterable[tuple[K, int]]) -> dict[K,
     return dict(sorted(result.items()))
 
 
+MAX_WEIGHT = 10_000
+
+
+def split_shares[K](total_cents: int, weights: Iterable[tuple[K, int]]) -> dict[K, int]:
+    """Split by whole-number weights (1 to MAX_WEIGHT), largest remainder method.
+
+    Everyone gets total * weight // sum_of_weights. The leftover cents go 1 each to the
+    largest remainders (total * weight % sum_of_weights); ties go by member id, so equal
+    weights give exactly split_equal. Integers only, never floats.
+    """
+    check_amount(total_cents)
+    checked: dict[K, int] = {}
+    for member_id, weight in weights:
+        if member_id in checked:
+            raise SplitError("each participant may appear only once")
+        if not _is_cents(weight) or not 1 <= weight <= MAX_WEIGHT:
+            raise SplitError(f"each weight must be a whole number from 1 to {MAX_WEIGHT}")
+        checked[member_id] = weight
+    if not checked:
+        raise SplitError("a split by shares needs at least one participant")
+
+    ids = sorted(checked)
+    sum_of_weights = sum(checked.values())
+    result: dict[K, int] = {}
+    remainders: dict[K, int] = {}
+    for m in ids:
+        result[m], remainders[m] = divmod(total_cents * checked[m], sum_of_weights)
+    leftover = total_cents - sum(result.values())  # 0 .. len(ids) - 1
+    # sorted() is stable and ids are already in id order, so ties stay in id order.
+    for m in sorted(ids, key=lambda m: -remainders[m])[:leftover]:
+        result[m] += 1
+    return result
+
+
 def balances[K](
     member_ids: Iterable[K], expenses: Iterable[ExpenseLine], payments: Iterable[Payment]
 ) -> dict[K, int]:

@@ -189,13 +189,14 @@ Expense = {
   "amount_cents": 6420, "date": "2026-12-20",
   "paid_by": { "id": "7d0f…", "name": "Sara" },
   "split_type": "equal",
-  "shares": [ { "user": { "id": "7d0f…", "name": "Sara" }, "amount_cents": 1605 }, … ],
+  "shares": [ { "user": { "id": "7d0f…", "name": "Sara" }, "amount_cents": 1605, "weight": null }, … ],
   "your_net_cents": 4815,
   "created_by": { "id": "7d0f…", "name": "Sara" }, "created_at": "…"
 }
 ```
 
 - `shares` are sorted by user id and always add up to `amount_cents`.
+- `split_type` is `"equal"`, `"exact"` or `"shares"`. `weight` is the person's weight for `"shares"`, and `null` for the other two.
 - `your_net_cents` = (`amount_cents` if you paid, else 0) − your share. Positive: this expense makes others owe you.
 
 ### `POST /groups/{group_id}/expenses`
@@ -215,12 +216,23 @@ Exact split, the user types each share:
                                         { "user_id": "a91c…", "amount_cents": 300 } ] }
 ```
 
+Split by shares (weights), e.g. Sara pays for her partner too and counts 2. The backend computes the shares with the largest remainder method ([money-rules.md](money-rules.md#split-by-shares-weights)):
+
+```json
+"split": { "type": "shares", "shares": [ { "user_id": "7d0f…", "weight": 2 },
+                                         { "user_id": "a91c…", "weight": 1 } ] }
+201 Expense   // amount 10000: shares 6667 (weight 2) and 3333 (weight 1)
+```
+
+> **Web and mobile apps (Shaheryar, Danish):** the current web form treats every type except `"equal"` as `"exact"`, so it would open a `"shares"` expense with empty amounts, and saving would turn it into an exact split. The web and mobile apps must support `"shares"` before anyone can create one there. Until then, no screen offers it. When you add it: show the weights when editing, and send people who aren't on the expense not at all (never with weight 0).
+
 Rules (422 with `fields`, unless noted):
 
 - `title` 1–100 chars. `date` not more than 1 day in the future.
 - `amount_cents` from 1 to 99,999,999,999.
 - `paid_by_id` and every participant are current members of this group. The payer doesn't have to be a participant.
 - Equal: at least 1 participant, no duplicates. Exact: no duplicates, every share ≥ 0, sum = `amount_cents` (`code: "shares_do_not_add_up"`, `fields.split`).
+- Shares: at least 1 participant, no duplicates. Every `weight` is a whole number from 1 to 10,000: `0`, `1.5`, `2.0`, `"2"` and `true` give 422.
 - A deleted user can't be added to an expense. On `PUT`, deleted users who were already on it may stay.
 
 ### `GET /groups/{group_id}/expenses` and `GET /expenses`
@@ -229,7 +241,7 @@ Caller: members (group list); any logged-in user (`/expenses`, all your groups).
 
 ### `PUT /groups/{group_id}/expenses/{expense_id}` and `DELETE …`
 
-Caller: members (in a shared flat anyone may fix a typo; `created_by` shows who added it). `PUT` takes the same body as `POST` and replaces the expense, 200. `DELETE` returns 204. Balances change accordingly.
+Caller: members (in a shared flat anyone may fix a typo; `created_by` shows who added it). `PUT` takes the same body as `POST` and replaces the expense, 200. The whole split is replaced: changing the type from `"shares"` to another clears the weights. `DELETE` returns 204. Balances change accordingly.
 Errors: 404, 422.
 
 ## Balances and debt simplification

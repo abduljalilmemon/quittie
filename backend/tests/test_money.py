@@ -13,6 +13,7 @@ from app.money import (
     balances,
     split_equal,
     split_exact,
+    split_shares,
 )
 
 # --- equal split: the table in money-rules.md section 4 ---
@@ -93,6 +94,108 @@ def test_exact_split_rejects_invalid_shares(shares):
         split_exact(1000, shares)
 
 
+# --- split by shares (weights): largest remainder, money-rules.md section 4 ---
+
+
+@pytest.mark.parametrize(
+    ("total", "weights", "expected"),
+    [
+        (1000, [("A", 1), ("B", 2), ("C", 4)], {"A": 143, "B": 286, "C": 571}),
+        (10000, [("A", 2), ("B", 1)], {"A": 6667, "B": 3333}),
+        (10, [("A", 1), ("B", 2)], {"A": 3, "B": 7}),
+        (10, [("A", 1), ("B", 3)], {"A": 3, "B": 7}),
+        (1001, [("A", 3), ("B", 3), ("C", 3)], {"A": 334, "B": 334, "C": 333}),
+    ],
+)
+def test_shares_split_matches_the_money_rules_tables(total, weights, expected):
+    assert split_shares(total, weights) == expected
+
+
+def test_shares_split_the_worked_example():
+    # 100,00 €, Anna counts 2 (she pays for her partner too), Lea 1.
+    assert split_shares(10000, [("Lea", 1), ("Anna", 2)]) == {"Anna": 6667, "Lea": 3333}
+
+
+def test_leftover_cent_goes_to_the_largest_remainder_not_the_lowest_id():
+    # 10 * 1 / 3 = 3 remainder 1, 10 * 2 / 3 = 6 remainder 2: B has the larger remainder.
+    assert split_shares(10, [("A", 1), ("B", 2)]) == {"A": 3, "B": 7}
+
+
+def test_equal_remainders_go_by_member_id_whatever_the_input_order():
+    # 10 * 1 / 4 and 10 * 3 / 4 both leave remainder 2: the tie goes to A.
+    assert split_shares(10, [("B", 3), ("A", 1)]) == {"A": 3, "B": 7}
+
+
+@pytest.mark.parametrize(
+    ("total", "weights", "expected"),
+    [
+        (1, [("A", 1), ("B", 1), ("C", 1)], {"A": 1, "B": 0, "C": 0}),
+        (2, [("A", 1), ("B", 1), ("C", 1)], {"A": 1, "B": 1, "C": 0}),
+        (1, [("A", 1), ("B", 5)], {"A": 0, "B": 1}),
+        (1, [("A", 10000), ("B", 1)], {"A": 1, "B": 0}),
+    ],
+)
+def test_one_or_two_cents_for_several_people(total, weights, expected):
+    assert split_shares(total, weights) == expected
+
+
+def test_equal_weights_give_exactly_the_equal_split():
+    rng = random.Random(2)
+    for _ in range(500):
+        total = rng.choice([1, 2, 99, rng.randint(1, 10**7), MAX_AMOUNT_CENTS])
+        members = rng.sample(range(100), rng.randint(1, 12))
+        weight = rng.randint(1, 10000)
+        assert split_shares(total, [(m, weight) for m in members]) == split_equal(total, members)
+
+
+def test_shares_always_add_up_and_stay_within_a_cent_of_the_exact_ratio():
+    rng = random.Random(3)
+    for _ in range(2000):
+        total = rng.choice([1, 2, 3, 99, 1001, rng.randint(1, 10**9), MAX_AMOUNT_CENTS])
+        members = rng.sample(range(1000), rng.randint(1, 15))
+        weights = {m: rng.choice([1, 2, 3, 7, 10000, rng.randint(1, 10000)]) for m in members}
+        result = split_shares(total, list(weights.items()))
+        assert sum(result.values()) == total
+        assert list(result) == sorted(members)
+        assert all(type(cents) is int and cents >= 0 for cents in result.values())
+        sum_of_weights = sum(weights.values())
+        for m, cents in result.items():
+            # Exact integer check, no floats: cents is the true share rounded down or up.
+            assert abs(cents * sum_of_weights - total * weights[m]) < sum_of_weights
+
+
+def test_shares_at_the_girocode_maximum_are_exact():
+    result = split_shares(MAX_AMOUNT_CENTS, [("A", 3), ("B", 7), ("C", 10000)])
+    assert sum(result.values()) == MAX_AMOUNT_CENTS
+    # 99,999,999,999 * 3 / 10010 = 29,970,029.97...: a float product would already be off.
+    assert result["A"] == MAX_AMOUNT_CENTS * 3 // 10010 + 1
+
+
+@pytest.mark.parametrize(
+    "weights",
+    [
+        [("A", 0), ("B", 1)],  # someone not on the expense is left out, not sent with 0
+        [("A", -1), ("B", 2)],
+        [("A", 10001)],
+        [("A", 1.5)],
+        [("A", 2.0)],
+        [("A", True)],
+        [("A", "2")],
+        [("A", 1), ("A", 1)],  # same person twice
+        [],
+    ],
+)
+def test_shares_split_rejects_invalid_weights(weights):
+    with pytest.raises(SplitError):
+        split_shares(1000, weights)
+
+
+@pytest.mark.parametrize("total", [0, -1, MAX_AMOUNT_CENTS + 1, 10.0, True])
+def test_shares_split_total_must_be_whole_cents_in_range(total):
+    with pytest.raises(SplitError):
+        split_shares(total, [("A", 1)])
+
+
 # --- balances: money-rules.md section 5 ---
 
 
@@ -149,8 +252,12 @@ def random_group(rng: random.Random):
     for _ in range(rng.randint(0, 30)):
         total = rng.choice([1, 2, 99, 100, 1001, rng.randint(1, 10**6), MAX_AMOUNT_CENTS])
         participants = rng.sample(members, rng.randint(1, len(members)))
-        if rng.random() < 0.5:
+        kind = rng.random()
+        if kind < 0.35:
             shares = split_equal(total, participants)
+        elif kind < 0.7:  # shares: random whole-number weights
+            weights = [(p, rng.randint(1, 10000)) for p in participants]
+            shares = split_shares(total, weights)
         else:  # exact: cut the total at random points
             cuts = sorted(rng.randint(0, total) for _ in range(len(participants) - 1))
             parts = [b - a for a, b in zip([0, *cuts], [*cuts, total], strict=True)]

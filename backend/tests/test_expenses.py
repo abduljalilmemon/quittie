@@ -63,6 +63,17 @@ def exact(paid_by, shares: dict, amount=None, **extra) -> dict:
     }
 
 
+def by_shares(paid_by, weights: dict, amount=1000, **extra) -> dict:
+    return {
+        **equal(paid_by, [], amount),
+        "split": {
+            "type": "shares",
+            "shares": [{"user_id": str(u), "weight": w} for u, w in weights.items()],
+        },
+        **extra,
+    }
+
+
 def post(client, tok, gid, body):
     return client.post(f"/groups/{gid}/expenses", json=body, headers=bearer(tok))
 
@@ -95,7 +106,7 @@ def test_equal_split_gives_leftover_cents_to_the_first_ids(client, db):
         "paid_by": {"id": str(sara), "name": "Sara"},
         "split_type": "equal",
         "shares": [
-            {"user": {"id": str(u), "name": names[u]}, "amount_cents": c}
+            {"user": {"id": str(u), "name": names[u]}, "amount_cents": c, "weight": None}
             for u, c in ((first, 334), (second, 333), (third, 333))
         ],
         "your_net_cents": 1000 - {first: 334, second: 333, third: 333}[sara],
@@ -126,6 +137,78 @@ def test_exact_split_keeps_the_typed_shares(client, db):
     assert [s["user"]["id"] for s in expense["shares"]] == sorted(shares)
     assert expense["your_net_cents"] == -700  # seen by Jonas, who didn't pay
     assert expense["created_by"]["name"] == "Jonas"
+
+
+def test_shares_split_by_weights_and_returns_them(client, db):
+    gid, (sara, jonas, lea) = setup_group(client, db, SARA, JONAS, LEA)
+    # Sara counts 2 (she pays for her partner too); Lea isn't on it at all.
+    expense = created(client, JONAS, gid, by_shares(jonas, {jonas: 1, sara: 2}, 10000))
+    assert expense["split_type"] == "shares"
+    assert {s["user"]["id"]: (s["amount_cents"], s["weight"]) for s in expense["shares"]} == {
+        str(sara): (6667, 2),
+        str(jonas): (3333, 1),
+    }
+    assert [s["user"]["id"] for s in expense["shares"]] == sorted([str(sara), str(jonas)])
+    assert expense["your_net_cents"] == 10000 - 3333
+    listed = client.get(f"/groups/{gid}/expenses", headers=bearer(LEA)).json()["items"]
+    assert listed[0]["shares"] == expense["shares"]
+    assert balances(client, SARA, gid) == {sara: -6667, jonas: 6667, lea: 0}
+
+
+def test_equal_weights_split_like_an_equal_split(client, db):
+    gid, ids = setup_group(client, db, SARA, JONAS, LEA)
+    shares = created(client, SARA, gid, by_shares(ids[0], dict.fromkeys(ids, 3), 1001))
+    equally = created(client, SARA, gid, equal(ids[0], ids, 1001))
+    assert [s["amount_cents"] for s in shares["shares"]] == [
+        s["amount_cents"] for s in equally["shares"]
+    ]
+
+
+def test_equal_and_exact_shares_have_no_weight(client, db):
+    gid, (sara, jonas) = setup_group(client, db, SARA, JONAS)
+    for body in (equal(sara, [sara, jonas]), exact(sara, {sara: 600, jonas: 400})):
+        expense = created(client, SARA, gid, body)
+        assert [s["weight"] for s in expense["shares"]] == [None, None]
+    assert db.scalar(select(func.count()).where(ExpenseShare.weight.is_not(None))) == 0
+
+
+def test_put_replaces_the_split_and_a_type_change_clears_the_weights(client, db):
+    gid, (sara, jonas, lea) = setup_group(client, db, SARA, JONAS, LEA)
+    expense = created(client, SARA, gid, by_shares(sara, {sara: 2, jonas: 1}, 900))
+    url = f"/groups/{gid}/expenses/{expense['id']}"
+
+    def put(body) -> dict:
+        response = client.put(url, json=body, headers=bearer(JONAS))
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def stored_weights() -> dict:
+        rows = db.execute(
+            select(ExpenseShare.user_id, ExpenseShare.weight).where(
+                ExpenseShare.expense_id == uuid.UUID(expense["id"])
+            )
+        )
+        return dict(rows.all())
+
+    # New weights, new people: the whole split is replaced.
+    new = put(by_shares(sara, {jonas: 1, lea: 3}, 900))
+    assert {s["user"]["id"]: (s["amount_cents"], s["weight"]) for s in new["shares"]} == {
+        str(jonas): (225, 1),
+        str(lea): (675, 3),
+    }
+    assert stored_weights() == {jonas: 1, lea: 3}
+    # To exact and to equal: no weights left anywhere.
+    for body, split_type in (
+        (exact(sara, {sara: 500, jonas: 400}), "exact"),
+        (equal(sara, [sara, lea], 900), "equal"),
+    ):
+        new = put(body)
+        assert new["split_type"] == split_type
+        assert all(s["weight"] is None for s in new["shares"])
+        assert set(stored_weights().values()) == {None}
+    # And back to shares.
+    assert [s["weight"] for s in put(by_shares(sara, {sara: 5}, 900))["shares"]] == [5]
+    assert stored_weights() == {sara: 5}
 
 
 def test_payer_does_not_have_to_be_a_participant(client, db):
@@ -186,6 +269,45 @@ def bad_bodies(sara, jonas, outsider, gone):
         (exact(sara, {outsider: 1000}), "split", None),
         (equal(gone, [sara]), "paid_by_id", None),
         (equal(sara, [sara, gone]), "split", None),
+        # split by shares: whole-number weights from 1 to 10,000, each person once
+        (by_shares(sara, {sara: 0, jonas: 1}), "split", None),
+        (by_shares(sara, {sara: -1}), "split", None),
+        (by_shares(sara, {sara: 10001}), "split", None),
+        (by_shares(sara, {sara: 1.5}), "split", None),
+        (by_shares(sara, {sara: 2.0}), "split", None),
+        (by_shares(sara, {sara: "2"}), "split", None),
+        (by_shares(sara, {sara: True}), "split", None),
+        (by_shares(sara, {sara: None}), "split", None),
+        (by_shares(sara, {}), "split", None),
+        (
+            {
+                **ok,
+                "split": {
+                    "type": "shares",
+                    "shares": [{"user_id": str(sara), "weight": 1}] * 2,
+                },
+            },
+            "split",
+            None,
+        ),
+        (
+            {**ok, "split": {"type": "shares", "shares": [{"user_id": str(sara)}]}},
+            "split",
+            None,
+        ),
+        (
+            {
+                **ok,
+                "split": {
+                    "type": "shares",
+                    "shares": [{"user_id": str(sara), "weight": 1, "amount_cents": 1000}],
+                },
+            },
+            "split",
+            None,
+        ),
+        (by_shares(sara, {sara: 1, outsider: 1}), "split", None),
+        (by_shares(sara, {sara: 1, gone: 1}), "split", None),
         ({**ok, "created_by_id": str(jonas)}, "created_by_id", None),
     ]
 
@@ -456,8 +578,12 @@ def test_balances_sum_to_zero_after_every_create_edit_and_delete(client, db):
         action = rng.choice(["create", "create", "edit", "delete"]) if live else "create"
         people = rng.sample(ids, rng.randint(1, len(ids)))
         amount = rng.randint(1, 50_000)
-        if rng.random() < 0.5:
+        kind = rng.random()
+        if kind < 0.35:
             body = equal(rng.choice(ids), people, amount)
+        elif kind < 0.7:
+            weights = {p: rng.choice([1, 2, 3, rng.randint(1, 10000)]) for p in people}
+            body = by_shares(rng.choice(ids), weights, amount)
         else:
             cuts = sorted(rng.randint(0, amount) for _ in people[1:])
             parts = [b - a for a, b in zip([0, *cuts], [*cuts, amount], strict=True)]

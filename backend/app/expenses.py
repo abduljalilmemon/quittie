@@ -1,6 +1,7 @@
 """Expenses (docs/api.md, "Expenses").
 
-Shares come from app.money (split_equal, split_exact): the split rules live only there.
+Shares come from app.money (split_equal, split_exact, split_shares): the split rules live
+only there.
 An expense and its shares are written in one transaction, and PUT/DELETE lock the
 expense row first, so two edits at the same moment run one after the other.
 
@@ -25,7 +26,15 @@ from app.db import get_session
 from app.errors import invalid, not_found
 from app.groups import member_group
 from app.models import Expense, ExpenseShare, Group, GroupMember, User
-from app.money import MAX_AMOUNT_CENTS, SharesDoNotAddUp, SplitError, split_equal, split_exact
+from app.money import (
+    MAX_AMOUNT_CENTS,
+    MAX_WEIGHT,
+    SharesDoNotAddUp,
+    SplitError,
+    split_equal,
+    split_exact,
+    split_shares,
+)
 from app.paging import encode_cursor, parse, timestamp
 from app.schemas import GroupRef, Person, UtcDatetime
 
@@ -40,6 +49,7 @@ Title = Annotated[
 # strict: 12.5, "1250", 1250.0 and true are rejected, not converted (docs/api.md).
 Cents = Annotated[int, Field(strict=True, ge=1, le=MAX_AMOUNT_CENTS)]
 ShareCents = Annotated[int, Field(strict=True, ge=0, le=MAX_AMOUNT_CENTS)]
+Weight = Annotated[int, Field(strict=True, ge=1, le=MAX_WEIGHT)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 
 
@@ -78,6 +88,29 @@ class ExactSplit(BaseModel):
         return shares
 
 
+class WeightedShare(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: uuid.UUID
+    weight: Weight
+
+
+class SharesSplit(BaseModel):
+    """Split by whole-number weights. Someone not on the expense is left out, not sent with 0."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["shares"]
+    shares: list[WeightedShare] = Field(min_length=1)
+
+    @field_validator("shares")
+    @classmethod
+    def each_once(cls, shares: list[WeightedShare]) -> list[WeightedShare]:
+        if len({s.user_id for s in shares}) != len(shares):
+            raise ValueError("Each participant only once.")
+        return shares
+
+
 class ExpenseIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -85,7 +118,7 @@ class ExpenseIn(BaseModel):
     amount_cents: Cents
     date: date
     paid_by_id: uuid.UUID
-    split: Annotated[EqualSplit | ExactSplit, Field(discriminator="type")]
+    split: Annotated[EqualSplit | ExactSplit | SharesSplit, Field(discriminator="type")]
     currency: Literal["EUR"] | None = None  # EUR only; not stored
 
     @field_validator("date", mode="before")
@@ -116,6 +149,7 @@ def latest_allowed_date() -> date:
 class ShareOut(BaseModel):
     user: Person
     amount_cents: int
+    weight: int | None  # only for split_type "shares"
 
 
 class ExpenseOut(BaseModel):
@@ -150,6 +184,10 @@ def checked_shares(
     try:
         if isinstance(body.split, EqualSplit):
             shares = split_equal(body.amount_cents, body.split.participant_ids)
+        elif isinstance(body.split, SharesSplit):
+            shares = split_shares(
+                body.amount_cents, ((s.user_id, s.weight) for s in body.split.shares)
+            )
         else:
             shares = split_exact(
                 body.amount_cents, ((s.user_id, s.amount_cents) for s in body.split.shares)
@@ -188,9 +226,21 @@ def write(session: Session, expense: Expense, body: ExpenseIn, shares: dict[uuid
     expense.date = body.date
     expense.paid_by_id = body.paid_by_id
     expense.split_type = body.split.type
+    # Weights only for a split by shares; equal and exact splits store none.
+    weights = (
+        {s.user_id: s.weight for s in body.split.shares}
+        if isinstance(body.split, SharesSplit)
+        else {}
+    )
     session.flush()
     session.add_all(
-        ExpenseShare(expense_id=expense.id, user_id=u, group_id=expense.group_id, amount_cents=c)
+        ExpenseShare(
+            expense_id=expense.id,
+            user_id=u,
+            group_id=expense.group_id,
+            amount_cents=c,
+            weight=weights.get(u),
+        )
         for u, c in shares.items()
     )
 
@@ -230,15 +280,15 @@ def views(session: Session, user: User, rows: Iterable[tuple[Expense, str]]) -> 
         return []
     group_names = {e.id: name for e, name in rows}
     current: dict[uuid.UUID, Expense] = {}
-    shares: dict[uuid.UUID, dict[uuid.UUID, int]] = defaultdict(dict)
-    for expense, user_id, cents in session.execute(
-        select(Expense, ExpenseShare.user_id, ExpenseShare.amount_cents)
+    shares: dict[uuid.UUID, dict[uuid.UUID, tuple[int, int | None]]] = defaultdict(dict)
+    for expense, user_id, cents, weight in session.execute(
+        select(Expense, ExpenseShare.user_id, ExpenseShare.amount_cents, ExpenseShare.weight)
         .join(ExpenseShare, ExpenseShare.expense_id == Expense.id)
         .where(Expense.id.in_(group_names))
         .execution_options(populate_existing=True)  # this statement's values, not cached ones
     ):
         current[expense.id] = expense
-        shares[expense.id][user_id] = cents
+        shares[expense.id][user_id] = (cents, weight)
     people_ids = {e.paid_by_id for e in current.values()} | {
         e.created_by_id for e in current.values()
     }
@@ -264,8 +314,11 @@ def views(session: Session, user: User, rows: Iterable[tuple[Expense, str]]) -> 
                 date=expense.date,
                 paid_by=people[expense.paid_by_id],
                 split_type=expense.split_type,
-                shares=[ShareOut(user=people[u], amount_cents=c) for u, c in sorted(mine.items())],
-                your_net_cents=paid - mine.get(user.id, 0),
+                shares=[
+                    ShareOut(user=people[u], amount_cents=c, weight=w)
+                    for u, (c, w) in sorted(mine.items())
+                ],
+                your_net_cents=paid - mine.get(user.id, (0, None))[0],
                 created_by=people[expense.created_by_id],
                 created_at=expense.created_at,
             )

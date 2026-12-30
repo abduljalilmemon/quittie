@@ -108,7 +108,7 @@ Launch to student associations. Receipt scan and TestFlight if ready.
 
 **If time allows (weeks 5–6):** receipt scan, payment reminder after 3 days.
 
-**Later:** iPhone/Android apps, natural-language entry, multi-currency, voice entry, insights, Zutro link.
+**Later:** iPhone/Android apps, natural-language entry, multi-currency, voice entry, insights, Zutro link, split by shares (weights; e.g. a couple counts 2).
 
 **Not doing:** holding or moving money, bank connections.
 

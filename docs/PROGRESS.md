@@ -67,6 +67,7 @@ Last updated: 25 Dec 2026
 
 ## Blockers / decisions
 
+- **Decided, 30 Dec 2026: split by shares, after the beta.** A third split type `"shares"` with whole-number weights (a couple counts 2), rounded by largest remainder. The backend is built on the branch `feat/shares-split`; the PR opens after the beta. The web and mobile apps must support it before anyone can create such an expense ([design](superpowers/specs/2026-12-30-shares-split-design.md), [money-rules.md](money-rules.md#split-by-shares-weights)).
 - **Decided, 24 Dec 2026: €0 hosting.** Backend on Render free (Frankfurt), database on Neon free (Frankfurt, Postgres 18), login with Supabase Auth, web app on Vercel (Shaheryar's account). Fly.io (paid, about $5–7/month) is looked at again in February. Details: [deployment.md](deployment.md).
 - **Decided, 24 Dec 2026: saved bank details and PayPal.me names are visible to members of your groups** (#60). Payment details still only show when you owe someone, but any member can create such a debt, so that is not a protection. The web app must say so before saving (`docs/api.md`, `docs/girocode.md` §3).
 - **Decided, 23 Dec 2026: owners.** Web frontend (`frontend/`): Shaheryar, and only he edits it. Backend, payments, platform and AI: Jay. Mobile app: Danish (Expo, Android first, `mobile/`, label `area:mobile`), separate from the web beta and not needed for 31 January.

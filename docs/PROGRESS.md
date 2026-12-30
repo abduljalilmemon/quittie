@@ -67,6 +67,7 @@ Last updated: 25 Dec 2026
 
 ## Blockers / decisions
 
+- **Decided, 30 Dec 2026: GiroCode only for SEPA IBANs, with bank-safe text** (#7, #8). IBANs from the 41 SEPA countries of EPC409-09 v8.0 (plus Gibraltar) with their exact length. In the QR code the name keeps umlauts, the reference spells them out, and accents, emoji and other scripts are converted or removed. Saved data stays as typed. An old saved account that breaks the rules gives no bank transfer, never a 500 ([girocode.md](girocode.md#which-ibans-sepa-only)).
 - **Decided, 24 Dec 2026: €0 hosting.** Backend on Render free (Frankfurt), database on Neon free (Frankfurt, Postgres 18), login with Supabase Auth, web app on Vercel (Shaheryar's account). Fly.io (paid, about $5–7/month) is looked at again in February. Details: [deployment.md](deployment.md).
 - **Decided, 24 Dec 2026: saved bank details and PayPal.me names are visible to members of your groups** (#60). Payment details still only show when you owe someone, but any member can create such a debt, so that is not a protection. The web app must say so before saving (`docs/api.md`, `docs/girocode.md` §3).
 - **Decided, 23 Dec 2026: owners.** Web frontend (`frontend/`): Shaheryar, and only he edits it. Backend, payments, platform and AI: Jay. Mobile app: Danish (Expo, Android first, `mobile/`, label `area:mobile`), separate from the web beta and not needed for 31 January.

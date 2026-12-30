@@ -90,8 +90,11 @@ PUT { "account_holder": "Sara Müller", "iban": "DE89 3704 0044 0532 0130 00", "
 200 { "account_holder": "Sara Müller", "iban": "DE89370400440532013000", "bic": null }
 ```
 
-`account_holder` is the name on the bank account (banks check it against the IBAN, issue #40), max 70 chars. The IBAN is stored without spaces, uppercase. `DELETE` returns 204.
-Errors: 422 `fields.iban` ("IBAN checksum is wrong"), `fields.account_holder`, `fields.bic`. Messages never repeat the IBAN.
+`account_holder` is the name on the bank account (banks check it against the IBAN, issue #40), max 70 chars, saved as typed. The IBAN is stored without spaces, uppercase, and must be from a **SEPA country with that country's exact length** ([girocode.md](girocode.md#which-ibans-sepa-only)). `DELETE` returns 204.
+Errors (422, messages never repeat the IBAN or the name):
+- `fields.iban`: "IBAN checksum is wrong.", "This IBAN has the wrong length for its country.", "This IBAN is from a country outside SEPA, so it can't be paid by GiroCode.", or "This isn't a valid IBAN."
+- `fields.account_holder`: also "Please type your name in Latin letters, as on your bank card." when nothing of the name can go into a GiroCode (only emoji or other scripts; [girocode.md](girocode.md#bank-safe-name-and-reference)).
+- `fields.bic`.
 
 The same notice as for `paypal_me` applies: members of your groups can see the account ([Who sees what](#who-sees-what)).
 
@@ -276,7 +279,9 @@ This check keeps details from showing up without a reason. **It is not a protect
 }
 ```
 
-- `bank_transfer` is `null` if the person has no bank account saved, `paypal_me_url` is `null` without a PayPal.me name. Both `null`: show "ask for bank details".
+- `bank_transfer` is `null` if the person has no bank account saved, or if their saved account breaks today's rules (saved before them, e.g. a non-SEPA IBAN). `paypal_me_url` is `null` without a PayPal.me name. Both `null`: show "ask for bank details".
+- `reference` is **exactly the text in the GiroCode**: `Quittie: <group name>`, bank-safe (umlauts spelled out, accents and emoji removed: `🏖️ Döner & Café` → `Quittie: Doener + Cafe`), or just `Quittie` if nothing usable is left of the group name. The group name itself stays as typed.
+- Inside `girocode_payload` the name is bank-safe too (`Łukasz Weiß` → `Lukasz Weiß`: umlauts and ß stay), while `account_holder` is the name as saved ([girocode.md](girocode.md#bank-safe-name-and-reference)).
 - `girocode_svg` is a data URL for `<img src>`. Built with `build_epc_payload` and `epc_qr_svg` (`backend/app/payments/`).
 - Response has `Cache-Control: no-store`. The frontend keeps it only in memory, never in `localStorage` or logs.
 

@@ -8,6 +8,7 @@ never cached. The GiroCode and PayPal.me link come from app/payments/.
 """
 
 import base64
+import logging
 import uuid
 from typing import Annotated
 
@@ -22,9 +23,17 @@ from app.errors import forbidden, invalid, not_found
 from app.groups import group_money, member_group
 from app.models import BankAccount, User
 from app.money import MAX_AMOUNT_CENTS
-from app.payments.girocode import build_epc_payload, paypal_me_link
+from app.payments.girocode import (
+    GiroCodeError,
+    build_epc_payload,
+    girocode_reference,
+    payload_reference,
+    paypal_me_link,
+)
 from app.payments.girocode_qr import epc_qr_svg
 from app.schemas import Person
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -66,6 +75,17 @@ def bank_transfer(account: BankAccount, amount_cents: int, reference: str) -> Ba
     )
 
 
+def usable_bank_transfer(
+    account: BankAccount, amount_cents: int, reference: str
+) -> BankTransfer | None:
+    """None for an account saved before today's rules (e.g. a non-SEPA IBAN): no 500."""
+    try:
+        return bank_transfer(account, amount_cents, reference)
+    except GiroCodeError as error:  # fixed texts, never the IBAN or the name
+        logger.warning("saved bank account can't make a GiroCode: %s", error)
+        return None
+
+
 @router.get("/groups/{group_id}/payment-details")
 def payment_details(
     group_id: str,
@@ -89,13 +109,15 @@ def payment_details(
 
     response.headers["Cache-Control"] = "no-store"  # holds someone's IBAN
     payee = people[to_user_id]
-    reference = f"Quittie: {group.name}"
+    reference = girocode_reference(group.name)
     account = None if payee.deleted else session.get(BankAccount, to_user_id)
     paypal = None if payee.deleted else session.get_one(User, to_user_id).paypal_me
+    transfer = usable_bank_transfer(account, amount, reference) if account else None
     return PaymentDetails(
         to_user=payee,
         amount_cents=amount,
-        reference=reference,
-        bank_transfer=bank_transfer(account, amount, reference) if account else None,
+        # Exactly the text in the GiroCode, which may have had to shorten it.
+        reference=payload_reference(transfer.girocode_payload) if transfer else reference,
+        bank_transfer=transfer,
         paypal_me_url=paypal_me_link(paypal, amount) if paypal else None,
     )

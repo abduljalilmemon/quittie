@@ -76,3 +76,10 @@ A third split type, `"shares"`. Each person on the expense gets a whole-number w
   - upgrade leaves equal and exact expenses unchanged;
   - downgrade turns a shares expense into exact with the same cents;
   - upgrade again.
+
+## Before opening the PR (after the beta)
+
+1. **Merge `main`** into `feat/shares-split` and fix any conflicts. `docs/PROGRESS.md` and `docs/api.md` change often.
+2. **Check that Alembic has only one head:** run `uv run alembic heads` in `backend/`. It must print exactly one revision. If `main` added a migration meanwhile, set this migration's `down_revision` to the newest one on `main`.
+3. **Run all checks again** in `backend/`: `uv run ruff check .`, `uv run ruff format --check .`, `uv run alembic upgrade head` and `uv run pytest`.
+4. **Update the "Last updated" date** in `docs/PROGRESS.md`.

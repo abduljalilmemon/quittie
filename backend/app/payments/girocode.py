@@ -23,8 +23,10 @@ _BIC_FORMAT = re.compile(r"[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?")
 
 
 # IBAN length per IBAN country code, for the countries in SEPA (EPC409-09 v8.0, 24 Dec
-# 2025: 27 EU + 3 EEA + 11 non-EEA countries, plus Gibraltar). Lengths from the SWIFT
-# IBAN Registry. A GiroCode is a SEPA credit transfer, so other countries are refused.
+# 2025: 27 EU + 3 EEA + 11 non-EEA countries, plus Gibraltar). Lengths: all 42 checked
+# against python-stdnum's iban.dat (generated from SWIFT IBAN Registry release 101);
+# not read from SWIFT's own file. A GiroCode is a SEPA credit transfer, so other
+# countries are refused.
 # Territories have no IBAN code of their own: Åland uses FI; French Guiana, Guadeloupe,
 # Martinique, Mayotte, Réunion, Saint Barthélemy, Saint Martin and Saint Pierre and
 # Miquelon use FR; Guernsey, Jersey and the Isle of Man use GB; the Azores and Madeira

@@ -63,7 +63,7 @@ Quittie: WG Einkauf
 A GiroCode is a SEPA credit transfer, so we only accept IBANs from SEPA countries, each with its exact length. That's checked when a bank account is saved and again when a GiroCode is made (`normalize_iban`, `SEPA_IBAN_LENGTHS` in `backend/app/payments/girocode.py`).
 
 - **Countries:** from the EPC's official list, [EPC409-09 "EPC List of SEPA Scheme Countries", version 8.0 of 24 December 2025](https://www.europeanpaymentscouncil.eu/document-library/other/epc-list-sepa-scheme-countries) ([PDF](https://www.europeanpaymentscouncil.eu/sites/default/files/kb/file/2025-12/EPC409-09%20EPC%20List%20of%20SEPA%20Scheme%20Countries%20v8.0.pdf)). That's 41 countries: 27 EU, 3 EEA and 11 others, including Albania, Montenegro, Moldova and North Macedonia (from 5 October 2025) and Serbia (from May 2026). Gibraltar, a territory with its own IBAN code (GI), makes 42 IBAN codes in total.
-- **Lengths:** from the [SWIFT IBAN Registry](https://www.swift.com/standards/data-standards/iban), for example DE 22, AT 20, FR 27, NO 15, MT 31.
+- **Lengths:** for example DE 22, AT 20, FR 27, NO 15, MT 31. All 42 were checked against the `iban.dat` file of [python-stdnum](https://github.com/arthurdejong/python-stdnum/blob/master/stdnum/iban.dat), which is generated from the [SWIFT IBAN Registry](https://www.swift.com/standards/data-standards/iban) (release 101), and match. We did not read SWIFT's own registry file. When SWIFT publishes a new release, compare again.
 - **Territories use another country's IBAN code** (EPC409-09, section 5):
   - Åland uses FI.
   - French Guiana, Guadeloupe, Martinique, Mayotte, Réunion, Saint Barthélemy, Saint Martin and Saint Pierre and Miquelon use FR.

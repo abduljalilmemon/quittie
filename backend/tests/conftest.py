@@ -56,6 +56,16 @@ def alembic_config() -> Config:
     return Config("alembic.ini")
 
 
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> Iterator[None]:
+    """Every test starts with empty rate-limit counters."""
+    from app.rate_limit import reset_all
+
+    reset_all()
+    yield
+    reset_all()
+
+
 @pytest.fixture(scope="session")
 def migrated() -> None:
     """Create the test database if needed and bring it to the latest migration."""

@@ -19,6 +19,7 @@ from app.auth import current_user, lock_live_user
 from app.db import get_session
 from app.models import BankAccount, User
 from app.payments.girocode import GiroCodeError, has_latin_letters, normalize_bic, normalize_iban
+from app.rate_limit import BANK_ACCOUNT, limited_by
 
 router = APIRouter()
 
@@ -104,7 +105,7 @@ def save_bank_account(session: Session, user: User, body: BankAccountIn) -> None
 @router.put("/me/bank-account")
 def put_bank_account(
     body: BankAccountIn,
-    user: Annotated[User, Depends(current_user)],
+    user: Annotated[User, Depends(limited_by(BANK_ACCOUNT))],
     session: Annotated[Session, Depends(get_session)],
     response: Response,
 ) -> BankAccountOut:

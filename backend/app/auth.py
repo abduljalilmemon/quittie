@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 import jwt
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.errors import ApiError, not_authenticated
 from app.models import User
+from app.rate_limit import WRITES, check
 from app.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -210,7 +211,12 @@ def lock_live_user(session: Session, user: User) -> None:
         raise not_authenticated()
 
 
+# Reading is never limited. DELETE /me isn't either: leaving must always work.
+UNLIMITED_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
 def current_user(
+    request: Request,
     credentials: Annotated[
         HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
     ],
@@ -219,4 +225,8 @@ def current_user(
 ) -> User:
     if credentials is None:
         raise not_authenticated()
-    return user_for_claims(session, claims_from_token(credentials.credentials, jwks))
+    user = user_for_claims(session, claims_from_token(credentials.credentials, jwks))
+    leaving = request.method == "DELETE" and request.url.path == "/me"
+    if request.method not in UNLIMITED_METHODS and not leaving:
+        check(WRITES, str(user.id))  # by user, never by IP: students share campus Wi-Fi
+    return user

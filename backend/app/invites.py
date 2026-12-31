@@ -22,6 +22,7 @@ from app.db import get_session
 from app.errors import ApiError
 from app.groups import member_group
 from app.models import Group, GroupMember, Invite, User
+from app.rate_limit import EVERYONE, INVITE_PREVIEW, INVITES, check, limited_by
 from app.schemas import UtcDatetime
 from app.settings import settings
 
@@ -72,7 +73,7 @@ def find_invite(session: Session, token: str) -> Invite:
 @router.post("/groups/{group_id}/invites", status_code=status.HTTP_201_CREATED)
 def create_invite(
     group_id: str,
-    user: Annotated[User, Depends(current_user)],
+    user: Annotated[User, Depends(limited_by(INVITES))],
     session: Annotated[Session, Depends(get_session)],
     response: Response,
 ) -> NewInvite:
@@ -98,6 +99,7 @@ def preview_invite(
     token: str, session: Annotated[Session, Depends(get_session)], response: Response
 ) -> InvitePreview:
     """No login needed: the join page shows the group before the user logs in."""
+    check(INVITE_PREVIEW, EVERYONE)  # one limit for all: see app/rate_limit.py
     response.headers["Cache-Control"] = "no-store"  # the URL holds the token
     invite = find_invite(session, token)
     group = session.get_one(Group, invite.group_id)

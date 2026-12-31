@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     receipt_max_bytes: int = 10 * 1024 * 1024
     receipt_max_megapixels: int = 50
 
+    # Rate limits in memory (app/rate_limit.py). Only for tests and emergencies: off.
+    rate_limits: bool = True
+
     # Web origins allowed to call the API from a browser (CORS), comma-separated.
     # The default is the Next.js dev server (frontend/, `npm run dev`).
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]

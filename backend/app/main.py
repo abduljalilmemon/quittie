@@ -38,6 +38,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],  # so the web app can read it on a 429
 )
 app.include_router(me_router)
 app.include_router(groups_router)

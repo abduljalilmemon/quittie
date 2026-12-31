@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.balances import router as balances_router
 from app.bank_account import router as bank_account_router
+from app.body_limit import BodyLimit
 from app.db import get_session
 from app.delete_account import router as delete_account_router
 from app.errors import install_error_handlers
@@ -30,6 +31,8 @@ init_sentry(settings.sentry_dsn.get_secret_value(), settings.sentry_environment)
 app = FastAPI(title="Quittie API")
 # Before CORS, so CORS wraps it and even a 500 gets the CORS headers.
 install_error_handlers(app)
+# Also inside CORS, so the browser can read a 413.
+app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

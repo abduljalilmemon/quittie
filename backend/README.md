@@ -30,12 +30,14 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | --- | --- |
 | `app/main.py` | FastAPI app and `GET /health` |
 | `app/settings.py` | Settings from env vars (pydantic-settings) |
-| `app/db.py` | SQLAlchemy engine, session, `Base` for models |
+| `app/db.py` | SQLAlchemy engine (10 s query timeout), session, `Base` for models; `migration_engine()` without the timeout for Alembic |
 | `app/models.py` | Database tables (users, groups, members, invites, expenses, shares, bank accounts, settlements) |
 | `app/money.py` | Money limits, equal and exact splits, balances (pure functions, see docs/money-rules.md) |
 | `app/debts.py` | Debt simplification: fewest transfers to settle a group (pure function) |
 | `app/auth.py` | Checks Supabase access tokens against the project's public keys, creates the user |
-| `app/errors.py` | The shared error format from docs/api.md |
+| `app/errors.py` | The shared error format from docs/api.md; a query timeout answers 503 |
+| `app/body_limit.py` | At most 64 KB of request body, counted as it arrives (413) |
+| `app/rate_limit.py` | Rate limits in memory, by user, never by IP (429 with `Retry-After`) |
 | `app/me.py` | `GET /me` and `PATCH /me` |
 | `app/groups.py` | `GET`/`POST /groups`, `GET`/`PATCH /groups/{id}`, balances from the expenses |
 | `app/invites.py` | Invite links: create, preview (no login), accept |
@@ -57,7 +59,7 @@ Tests need Postgres from `docker compose up -d`. They use their own database, `q
 | `migrations/` | Alembic migrations. New one: `uv run alembic revision --autogenerate -m "..."` |
 | `scripts/make_girocode.py` | Makes a GiroCode PNG to scan with a banking app: `uv run python -m scripts.make_girocode`. Output in `girocodes/` (git-ignored, contains an IBAN: delete after use) |
 | `scripts/weekly_metrics.py` | Weekly totals (users, groups, expenses, settle-ups), counts only, read-only: `uv run python -m scripts.weekly_metrics --weeks 4`. Uses `DATABASE_URL` |
-| `tests/` | pytest |
+| `tests/` | pytest. `tests/test_no_500.py` sends random bad input to every route for about 20 seconds (fixed seed) and fails on any 500 |
 
 ## Rules
 

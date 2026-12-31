@@ -30,11 +30,34 @@ Every error has the same shape. `fields` is only there for 422 and maps a field 
 | 401 | `not_authenticated` | Missing, invalid or expired token (every endpoint except `/health` and `GET /invites/{token}`) |
 | 404 | `not_found` | Unknown id, or a group you're not a member of |
 | 409 | `conflict` | The action clashes with the current state (details per endpoint) |
+| 413 | `payload_too_large` | The request body is over 64 KB (all routes except `POST /receipts/scan`, which has its own limits). See [Limits](#limits) |
 | 422 | `validation_error` | Bad input. Needs a custom handler: FastAPI's default 422 has another shape |
+| 429 | `rate_limited` | Too many requests. Has a `Retry-After` header (seconds), readable by the web app. See [Limits](#limits) |
 | 500 | `internal_error` | Bug. The message never contains input data (no IBANs, names, emails) |
-| 503 | `service_unavailable` | Login can't be checked right now: the Supabase signing keys can't be fetched and none are cached. Try again later; don't log the user out. Also `DELETE /me` when Supabase can't delete the login |
+| 503 | `service_unavailable` | Login can't be checked right now: the Supabase signing keys can't be fetched and none are cached. Try again later; don't log the user out. Also `DELETE /me` when Supabase can't delete the login, and any request whose database query took longer than 10 seconds ("This took too long. Try again in a moment.") |
 
 Endpoint-specific codes are listed with each endpoint.
+
+### Limits
+
+Issue #34. They protect the one small server and the free database during the beta.
+
+- **Request body:** at most **64 KB** on every route except `POST /receipts/scan` (10 MB, see [Receipt scan](#receipt-scan-owner-areaplatform-issue-35)). Counted as the bytes arrive, so a missing or wrong `Content-Length` doesn't help. Over it: 413 `payload_too_large`, "The request is too large."
+- **Rate limits:** over a limit: 429 `rate_limited`, "Too many requests. Try again in 40 seconds." (or "… in 12 minutes."), with `Retry-After: <seconds>`. Counted by **user**, never by IP address: many students share the campus Wi-Fi address.
+
+| What | Limit | Counted by |
+| --- | --- | --- |
+| Logged-in writes (`POST`, `PUT`, `PATCH`, `DELETE`), receipt scans included | 60 per minute | user |
+| `POST /groups/{group_id}/invites` (also counts as a write) | 20 per hour | user |
+| `PUT /me/bank-account` (also counts as a write) | 10 per hour | user |
+| `GET /invites/{token}` (no login) | 300 per minute | **everyone together** |
+
+  - Reading (`GET`) with a login is not limited. **`DELETE /me` is never limited**: leaving must always work.
+  - The invite preview has no user, and Render's docs don't say which forwarded header holds a client address that can't be faked, so it has one limit for all callers instead of one per address.
+  - The counters are in the server's memory: they start again when the server restarts, and each server process counts on its own (we run one).
+  - The receipt scan's daily limits (10 per user, 100 for everyone) are separate and stay as they are.
+- **Group size:** at most **50 members** (`MAX_GROUP_MEMBERS`). See [`POST /invites/{token}/accept`](#post-invitestokenaccept).
+- **Database queries:** at most **10 seconds** each (`DB_STATEMENT_TIMEOUT_MS`), then 503 `service_unavailable`. Migrations have no limit.
 
 ## Auth
 
@@ -95,6 +118,8 @@ Errors (422, messages never repeat the IBAN or the name):
 - `fields.iban`: "IBAN checksum is wrong.", "This IBAN has the wrong length for its country.", "This IBAN is from a country outside SEPA, so it can't be paid by GiroCode.", or "This isn't a valid IBAN."
 - `fields.account_holder`: also "Please type your name in Latin letters, as on your bank card." when nothing of the name can go into a GiroCode (only emoji or other scripts; [girocode.md](girocode.md#bank-safe-name-and-reference)).
 - `fields.bic`.
+
+Saving is limited to 10 times per hour per user (429, [Limits](#limits)).
 
 The same notice as for `paypal_me` applies: members of your groups can see the account ([Who sees what](#who-sees-what)).
 
@@ -163,7 +188,7 @@ An invite is a link `{WEB_APP_URL}/join/{token}`. Anyone with the link can join,
 
 ### `POST /groups/{group_id}/invites`
 
-Caller: members. Makes a new link each time; older links keep working until they expire.
+Caller: members. Makes a new link each time; older links keep working until they expire. At most 20 per hour per user (429, [Limits](#limits)).
 
 ```json
 201 { "token": "q8Xn…", "url": "https://quittie.example/join/q8Xn…", "expires_at": "2027-01-11T10:00:00Z" }
@@ -177,12 +202,12 @@ Caller: **anyone, no login needed**, so the join page can show the group before 
 200 { "group": { "name": "Flat 4B", "emoji": "🏠", "member_count": 4 }, "expires_at": "…" }
 ```
 
-No member names and no group id. Errors: 404 `invite_not_found`, 410 `invite_expired`.
+No member names and no group id. Errors: 404 `invite_not_found`, 410 `invite_expired`, 429 `rate_limited` (one limit for all callers, [Limits](#limits)).
 
 ### `POST /invites/{token}/accept`
 
-Caller: any logged-in user. Joins the group and returns `200 { "group_id": "g1…" }`. Already a member: same 200, nothing changes.
-Errors: 404 `invite_not_found`, 410 `invite_expired`.
+Caller: any logged-in user. Joins the group and returns `200 { "group_id": "g1…" }`. Already a member: same 200, nothing changes (also when the group is full).
+Errors: 404 `invite_not_found`, 410 `invite_expired`, 409 `group_full` "This group is full: a group can have at most 50 members." A group that already has more members (from before the limit) keeps working; only new joins are refused.
 
 ## Expenses
 

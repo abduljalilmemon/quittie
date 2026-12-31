@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     # Staging and production must set DATABASE_URL.
     database_url: str = "postgresql+psycopg://quittie:quittie@localhost:5432/quittie"
 
+    # Every API query stops after this many milliseconds and the request answers 503.
+    # Migrations have no limit (app/db.py, migration_engine).
+    db_statement_timeout_ms: int = 10_000
+
     # Supabase project URL, e.g. https://abcd1234.supabase.co. Access tokens are checked
     # against its public keys (JWKS), which needs no secret. Empty: every request 500s.
     supabase_url: str = ""

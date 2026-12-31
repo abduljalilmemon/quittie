@@ -1,7 +1,8 @@
 from collections.abc import Iterator
 
-from sqlalchemy import MetaData, create_engine
+from sqlalchemy import Engine, MetaData, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.settings import settings
 
@@ -14,6 +15,34 @@ engine = create_engine(
     connect_args={"connect_timeout": 5},
 )
 SessionLocal = sessionmaker(bind=engine)
+
+
+@event.listens_for(engine, "connect")
+def set_statement_timeout(dbapi_connection, connection_record) -> None:
+    """Every API query stops after DB_STATEMENT_TIMEOUT_MS (app/errors.py: 503).
+
+    A SET on each new connection, committed so a later rollback can't undo it. Not
+    the libpq "options" parameter: a Neon address may already use that for its
+    endpoint id. A plain SET works on Neon's direct address; it would not survive
+    PgBouncer in transaction mode (Neon's -pooler address), which we don't use.
+    """
+    timeout = int(settings.db_statement_timeout_ms)
+    with dbapi_connection.cursor() as cursor:
+        cursor.execute(f"SET statement_timeout = {timeout}")  # an int: nothing to inject
+    dbapi_connection.commit()
+
+
+def migration_engine() -> Engine:
+    """For migrations/env.py: the same database, without the API's query timeout.
+
+    A migration may rewrite a big table and take longer than an API request may.
+    """
+    return create_engine(
+        settings.database_url,
+        poolclass=NullPool,
+        hide_parameters=True,
+        connect_args={"connect_timeout": 5},
+    )
 
 
 class Base(DeclarativeBase):

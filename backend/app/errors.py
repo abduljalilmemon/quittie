@@ -8,6 +8,8 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from psycopg.errors import QueryCanceled
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
 from app.logs import redact
@@ -83,6 +85,17 @@ def install_error_handlers(app: FastAPI) -> None:
             path = [str(p) for p in err["loc"] if p not in ("body", "query", "path")]
             fields.setdefault(".".join(path) or "body", err["msg"])
         return error_response(422, "validation_error", "Check the highlighted fields.", fields)
+
+    @app.exception_handler(OperationalError)
+    async def database_error(request: Request, exc: OperationalError):
+        if not isinstance(exc.orig, QueryCanceled):
+            raise exc  # a 500 from internal_error below
+        # DB_STATEMENT_TIMEOUT_MS (app/db.py). The session rolls back when it closes,
+        # so the connection goes back to the pool clean.
+        logger.warning("Query timed out on %s %s", request.method, redact(request.url.path))
+        return error_response(
+            503, "service_unavailable", "This took too long. Try again in a moment."
+        )
 
     @app.middleware("http")
     async def internal_error(request: Request, call_next):

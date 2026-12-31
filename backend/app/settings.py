@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     receipt_max_bytes: int = 10 * 1024 * 1024
     receipt_max_megapixels: int = 50
 
+    # Joining a group with this many members answers 409 group_full. Groups that
+    # already have more keep working; only new joins are refused.
+    max_group_members: int = 50
+
     # Rate limits in memory (app/rate_limit.py). Only for tests and emergencies: off.
     rate_limits: bool = True
 

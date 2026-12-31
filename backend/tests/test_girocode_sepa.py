@@ -128,6 +128,11 @@ REFERENCE_CHARS = NAME_CHARS - set("äöüÄÖÜß")
         ("Müller_Bau GmbH!", "Müller Bau GmbH"),
         ("Ali Khan 李明", "Ali Khan"),
         ("Mu\u0308ller", "Müller"),  # u + combining diaeresis, as some keyboards send it
+        # Accents with no precomposed letter are dropped, never a space inside the word.
+        ("\u1ecc\u0300\u1e63un Ad\u00e9", "Osun Ade"),
+        ("Se\u0301\u0323gun", "Segun"),
+        ("Müller\u2010Lüdenscheidt", "Müller-Lüdenscheidt"),  # Unicode hyphen
+        ("Anna\u2011Lena", "Anna-Lena"),  # non-breaking hyphen
         ("  many   spaces  ", "many spaces"),
     ],
 )

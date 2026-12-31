@@ -80,9 +80,10 @@ SEPA guarantees only a basic Latin character set: `a–z A–Z 0–9 / - ? : ( )
 | | Name (account holder) | Reference |
 | --- | --- | --- |
 | `ä ö ü Ä Ö Ü ß` | **kept**: banks compare the name with the account (Verification of Payee) | spelled out: `ae oe ue Ae Oe Ue ss`, since a bank outside Germany may not accept umlauts and nobody checks the reference |
-| Accented letters (`é ż ć ë`) | the letter without the accent: `José` becomes `Jose` | the same |
+| Accented letters (`é ż ć ë`) | the letter without the accent: `José` becomes `Jose`. An accent with no ready-made letter (Yoruba `Ọ̀`) is dropped too, never turned into a space | the same |
 | Letters without a base letter | `Ł` → `L`, `Ø` → `O`, `Æ` → `AE`, `Đ` → `D`, `Þ` → `TH` … | the same |
 | `&` | `+` | `+` |
+| Typographic hyphens, dashes and apostrophes (`‐ ‑ – — ’`) | `-` and `'` | the same |
 | Emoji, other scripts, other symbols | removed (spaces collapsed) | removed |
 
 - **Saving a bank account** is refused if the converted name has no letter left, for example a name only in Chinese characters: *"Please type your name in Latin letters, as on your bank card."*

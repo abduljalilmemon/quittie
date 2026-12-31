@@ -53,8 +53,8 @@ _SPELLED = {
     "&": "+", "Ł": "L", "ł": "l", "Ø": "O", "ø": "o", "Đ": "D", "đ": "d", "Ð": "D",
     "ð": "d", "Æ": "AE", "æ": "ae", "Œ": "OE", "œ": "oe", "Þ": "TH", "þ": "th",
     "ẞ": "SS", "ı": "i", "Ħ": "H", "ħ": "h", "Ŀ": "L", "ŀ": "l", "Ŧ": "T", "ŧ": "t",
-    "ĸ": "k", "\u2018": "'", "\u2019": "'", "\u02bc": "'", "`": "'", "\u2013": "-",
-    "\u2014": "-",
+    "ĸ": "k", "\u2018": "'", "\u2019": "'", "\u02bc": "'", "`": "'", "\u2010": "-",
+    "\u2011": "-", "\u2013": "-", "\u2014": "-",
 }  # fmt: skip
 _LATIN_LETTER = re.compile(r"[A-Za-zÄÖÜäöüß]")
 _LETTER_OR_DIGIT = re.compile(r"[A-Za-z0-9]")
@@ -117,6 +117,8 @@ def _bank_safe(text: str, keep_umlauts: bool) -> str:
             out.append(ch if keep_umlauts else _UMLAUTS[ch])
         elif ch in _SPELLED:
             out.append(_SPELLED[ch])
+        elif unicodedata.combining(ch):
+            continue  # an accent with no precomposed letter (Ọ̀): drop it, keep the word
         else:
             # é -> e, ż -> z: keep the base letter, drop the accent. Anything else
             # (emoji, other scripts, symbols) becomes a space.

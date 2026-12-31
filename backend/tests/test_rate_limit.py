@@ -139,6 +139,14 @@ def test_10_bank_account_saves_an_hour_per_user(client):
     assert response.json()["error"]["code"] == "rate_limited"
 
 
+def test_a_mistyped_bank_account_does_not_use_up_the_saves(client):
+    bad = {"account_holder": "Sara Müller", "iban": "DE89370400440532013001"}  # checksum
+    for _ in range(12):
+        assert client.put("/me/bank-account", json=bad, headers=bearer(SARA)).status_code == 422
+    good = {"account_holder": "Sara Müller", "iban": IBAN}
+    assert client.put("/me/bank-account", json=good, headers=bearer(SARA)).status_code == 200
+
+
 def test_the_public_invite_preview_has_one_limit_for_everyone(client):
     # Render's docs don't say which forwarded header a client can't fake, so the
     # preview isn't counted per address: a faked header changes nothing.

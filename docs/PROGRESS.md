@@ -38,6 +38,7 @@ Last updated: 25 Dec 2026
 | 25 Dec 2026 | [#65](https://github.com/abduljalilmemon/quittie/pull/65) | Mobile skeleton (Danish): Expo app in `mobile/`: Expo Router, theme from the mobile design, shared UI components, money formatting and parsing in integer cents, tests |
 | 25 Dec 2026 | [#66](https://github.com/abduljalilmemon/quittie/pull/66) | Mobile app (Danish): Supabase login, sign-up, password reset and email links, profile from `GET /me`, backend client with timeout for Render's cold start |
 | 25 Dec 2026 | [#64](https://github.com/abduljalilmemon/quittie/pull/64) | Web app (Shaheryar): expenses, balances and dashboard from the API |
+| 26 Dec 2026 | [#69](https://github.com/abduljalilmemon/quittie/pull/69) | Mobile app (Danish): home with totals, suggested transfers and your groups from `GET /dashboard`, new group, group screen with everyone's balance |
 
 #1 to #6 and #36 were merged without a review. Since 21 Dec, `main` requires 1 approval and green CI (`backend`, `frontend`).
 
@@ -46,7 +47,7 @@ Last updated: 25 Dec 2026
 | PR | What |
 | --- | --- |
 | [#62](https://github.com/abduljalilmemon/quittie/pull/62) | Sentry without personal data, a read-only weekly metrics script, and receipt scanning with the Claude API (reviewed as [#63](https://github.com/abduljalilmemon/quittie/pull/63), merged into #62). Part of #20, #31, #35 |
-| [#69](https://github.com/abduljalilmemon/quittie/pull/69) | Mobile app (Danish): home with totals, suggested transfers and your groups from `GET /dashboard`, new group, group screen with everyone's balance |
+| [#72](https://github.com/abduljalilmemon/quittie/pull/72) | Mobile app (Danish): invite people with a link (share sheet), join screen that works logged out, join by pasting a link |
 
 ## Next up
 

@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/AppText";
@@ -10,6 +11,7 @@ import { Screen } from "@/components/Screen";
 import { useDashboard } from "@/features/groups/api";
 import { GroupRow } from "@/features/groups/components/GroupRow";
 import { TransferRow } from "@/features/groups/components/TransferRow";
+import { takePendingInvite } from "@/features/invites/pending";
 import { colors, MIN_TOUCH, space } from "@/theme";
 
 import { greeting } from "./greeting";
@@ -19,6 +21,12 @@ import { TotalsCard } from "./TotalsCard";
 export function HomeScreen() {
   const dashboard = useDashboard();
   const data = dashboard.data;
+
+  // An invite opened before logging in: show it again now.
+  useEffect(() => {
+    const token = takePendingInvite();
+    if (token) router.push({ pathname: "/join/[token]", params: { token } });
+  }, []);
 
   return (
     <Screen onRefresh={() => void dashboard.refetch()} refreshing={dashboard.isRefetching}>
@@ -99,6 +107,11 @@ export function HomeScreen() {
                 <Button label="Create a group" onPress={() => router.push("/groups/new")} />
               </Card>
             )}
+            <Pressable onPress={() => router.push("/join-group")} accessibilityRole="button" style={styles.joinLink}>
+              <AppText variant="label" color="primary">
+                Got an invite link? Join a group
+              </AppText>
+            </Pressable>
           </View>
         </>
       ) : null}
@@ -116,4 +129,5 @@ const styles = StyleSheet.create({
   list: { padding: space.xs + 2 },
   divider: { borderTopWidth: 1, borderTopColor: colors.divider },
   empty: { gap: space.md },
+  joinLink: { minHeight: MIN_TOUCH, justifyContent: "center", alignSelf: "center" },
 });

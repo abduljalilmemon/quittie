@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import type { Member } from "@/api/types";
@@ -7,8 +8,10 @@ import { AppText } from "@/components/AppText";
 import { Avatar } from "@/components/Avatar";
 import { BalanceChip } from "@/components/BalanceChip";
 import { Card } from "@/components/Card";
+import { FormAlert } from "@/components/FormAlert";
 import { LoadState } from "@/components/LoadState";
 import { Screen } from "@/components/Screen";
+import { InviteButton } from "@/features/invites/components/InviteButton";
 import { useMe } from "@/features/profile/api";
 import { formatCents, formatSignedCents } from "@/lib/money";
 import { colors, space } from "@/theme";
@@ -43,6 +46,7 @@ export function GroupScreen({ id }: { id: string }) {
   const transfers = useTransfers(id);
   const me = useMe();
   const meId = me.data?.id;
+  const [inviteError, setInviteError] = useState<string | null>(null);
 
   const refresh = () => {
     void group.refetch();
@@ -51,7 +55,16 @@ export function GroupScreen({ id }: { id: string }) {
 
   return (
     <Screen underHeader onRefresh={refresh} refreshing={group.isRefetching}>
-      <Stack.Screen options={{ title: group.data ? `${group.data.emoji} ${group.data.name}` : "" }} />
+      <Stack.Screen
+        options={{
+          title: group.data ? `${group.data.emoji} ${group.data.name}` : "",
+          headerRight: () =>
+            group.data ? (
+              <InviteButton groupId={id} groupName={group.data.name} onError={setInviteError} />
+            ) : null,
+        }}
+      />
+      <FormAlert message={inviteError} />
       <LoadState pending={group.isPending} error={group.error} onRetry={refresh} />
 
       {group.data ? (
@@ -88,7 +101,7 @@ export function GroupScreen({ id }: { id: string }) {
       {group.data && group.data.members.length === 1 ? (
         <Card>
           <AppText color="muted">
-            {"You're the only one here so far. Inviting others comes with the next update of the app."}
+            {"You're the only one here so far. Tap Invite to send the others a link."}
           </AppText>
         </Card>
       ) : null}

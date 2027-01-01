@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -11,12 +12,13 @@ import { Card } from "@/components/Card";
 import { FormAlert } from "@/components/FormAlert";
 import { LoadState } from "@/components/LoadState";
 import { Screen } from "@/components/Screen";
+import { ExpenseList } from "@/features/expenses/components/ExpenseList";
 import { InviteButton } from "@/features/invites/components/InviteButton";
 import { useMe } from "@/features/profile/api";
 import { formatCents, formatSignedCents } from "@/lib/money";
 import { colors, space } from "@/theme";
 
-import { useGroup, useTransfers } from "../api";
+import { groupKey, useGroup, useTransfers } from "../api";
 import { nameFor } from "../people";
 
 function spokenMember(name: string, cents: number): string {
@@ -40,7 +42,7 @@ function MemberTile({ member, meId }: { member: Member; meId: string | undefined
   );
 }
 
-/** A group: your balance, everyone's balance and the fewest payments to settle. */
+/** A group: your balance, everyone's balance, the fewest payments to settle, and the expenses. */
 export function GroupScreen({ id }: { id: string }) {
   const group = useGroup(id);
   const transfers = useTransfers(id);
@@ -48,10 +50,9 @@ export function GroupScreen({ id }: { id: string }) {
   const meId = me.data?.id;
   const [inviteError, setInviteError] = useState<string | null>(null);
 
-  const refresh = () => {
-    void group.refetch();
-    void transfers.refetch();
-  };
+  const queryClient = useQueryClient();
+  // Everything under ["groups", id]: the group, its transfers and its expenses.
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: groupKey(id) });
 
   return (
     <Screen underHeader onRefresh={refresh} refreshing={group.isRefetching}>
@@ -105,12 +106,22 @@ export function GroupScreen({ id }: { id: string }) {
           </AppText>
         </Card>
       ) : null}
+
+      {group.data ? (
+        <View style={styles.section}>
+          <AppText variant="heading" accessibilityRole="header">
+            Expenses
+          </AppText>
+          <ExpenseList groupId={id} meId={meId} />
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: space.md },
+  section: { gap: space.md },
   yourBalance: { flexDirection: "row", alignItems: "center", gap: space.sm },
   grow: { flex: 1 },
   members: { flexDirection: "row", flexWrap: "wrap", rowGap: space.md },

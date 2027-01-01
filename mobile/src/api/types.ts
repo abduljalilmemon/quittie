@@ -84,3 +84,34 @@ export type InvitePreview = {
   group: { name: string; emoji: string; member_count: number };
   expires_at: string;
 };
+
+export type SplitType = "equal" | "exact" | "shares";
+
+/** One person's part of an expense. `weight` is set only for "shares" (it arrives with that type). */
+export type Share = {
+  user: Person;
+  amount_cents: number;
+  weight?: number | null;
+};
+
+/** An expense (docs/api.md, "Expenses"). Shares are sorted by user id and add up to amount_cents. */
+export type Expense = {
+  id: string;
+  group: GroupRef;
+  title: string;
+  amount_cents: number;
+  date: string; // calendar date, "2026-12-20"
+  paid_by: Person;
+  split_type: SplitType;
+  shares: Share[];
+  /** What this expense means for you: paid (if you did) minus your share. Positive: others owe you. */
+  your_net_cents: number;
+  created_by: Person;
+  created_at: string;
+};
+
+/** A page of a list: pass next_cursor back as ?cursor= for the next one. */
+export type Page<T> = {
+  items: T[];
+  next_cursor: string | null;
+};

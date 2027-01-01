@@ -58,7 +58,7 @@ Add packages with `npx expo install <package>` (or `npx @expo/agent-cli install 
 | `src/theme/` | Colors, type and spacing from the design. Components use these names, never raw hex values |
 | `src/lib/` | `money.ts` (amounts in integer cents), `config.ts` (settings), `supabase.ts` (login client), small hooks |
 | `src/api/` | `apiFetch`: calls the backend with the login token, timeout, one retry on 503 for reads, logout on 401 |
-| `src/features/` | One folder per feature, each with its API calls, hooks and components: `auth` (log in, sign up, password reset, session), `home` (`/dashboard`), `groups` (list, create, balances), `invites` (share a link, join), `profile` (`/me`), `setup`. Expenses and settle-up come with the next PRs |
+| `src/features/` | One folder per feature, each with its API calls, hooks and components: `auth` (log in, sign up, password reset, session), `home` (`/dashboard`), `groups` (list, create, balances), `invites` (share a link, join), `expenses` (list by day, splits incl. shares), `profile` (`/me`), `setup`. Adding expenses and settle-up come with the next PRs |
 | `assets/` | App icon and splash image (Expo's placeholders for now) |
 
 Tests sit next to the code they test (`*.test.ts(x)`).

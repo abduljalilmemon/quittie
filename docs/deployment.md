@@ -49,6 +49,13 @@ The start command applies new migrations before the API starts, so a deploy with
 
 The other receipt settings (`RECEIPT_MAX_BYTES`, `RECEIPT_MAX_MEGAPIXELS`, `RECEIPT_SCAN_MODEL`) have defaults in `backend/.env.example` that fit the free server's 512 MB of memory: leave them unless there is a reason.
 
+**Limits** (issue #34, [api.md](api.md#limits)). They need no setting on Render; the defaults are in `backend/.env.example`:
+
+- `MAX_GROUP_MEMBERS` (50), `DB_STATEMENT_TIMEOUT_MS` (10000), `RATE_LIMITS` (true).
+- **The query timeout needs the direct address.** It is set with a `SET` on each new connection. That works on Neon's direct address (the host without `-pooler`, which `DATABASE_URL` uses anyway); PgBouncer in transaction mode would not keep it. Migrations in the start command use their own connection without the timeout, so a long migration is not stopped.
+- **The rate limits are counted in the server's memory, per process.** Keep one uvicorn process (no `--workers`), as in the start command above; a restart or a deploy sets the counters back to zero.
+- **No client IP is used.** Render's docs don't say which forwarded header holds a client address that can't be faked, so logged-in requests are counted per user and the public invite preview has one limit for everyone (300 per minute). If someone used that up on purpose, join pages would show 429 for at most a minute.
+
 The web app needs `NEXT_PUBLIC_API_URL` set to `https://quittie.onrender.com` on Vercel (Shaheryar's area, see `frontend/.env.example`).
 
 ## Open points before the beta (31 Jan)

@@ -60,6 +60,12 @@ def test_delete_removes_it_and_can_be_repeated(client):
     [
         ({**ACCOUNT, "iban": "DE89370400440532013001"}, "iban", "IBAN checksum is wrong"),
         ({**ACCOUNT, "iban": "DE89"}, "iban", None),
+        # valid checksum, but one digit too many for Germany (22)
+        ({**ACCOUNT, "iban": "DE813704004405320130000"}, "iban", "wrong length"),
+        # valid checksum, but Pakistan isn't in SEPA: no GiroCode possible
+        ({**ACCOUNT, "iban": "PK36SCBL0000001123456702"}, "iban", "SEPA"),
+        ({**ACCOUNT, "account_holder": "李明"}, "account_holder", "Latin letters"),
+        ({**ACCOUNT, "account_holder": "🏖️ 123"}, "account_holder", "Latin letters"),
         ({**ACCOUNT, "iban": "not an iban"}, "iban", None),
         ({**ACCOUNT, "iban": 89370400440532013000}, "iban", None),
         ({**ACCOUNT, "iban": ""}, "iban", None),
@@ -83,6 +89,20 @@ def test_bad_bank_accounts_are_rejected(client, body, field, message):
     if message:
         assert message in error["fields"][field]
     assert me(client, SARA)["bank_account"] is None
+
+
+def test_the_holder_name_with_no_latin_letters_gets_a_clear_message(client):
+    response = put(client, SARA, {**ACCOUNT, "account_holder": "李明"})
+    assert response.json()["error"]["fields"]["account_holder"] == (
+        "Please type your name in Latin letters, as on your bank card."
+    )
+
+
+def test_the_holder_name_is_saved_as_typed(client):
+    # Only the GiroCode gets the bank-safe form; the saved name stays as typed.
+    response = put(client, SARA, {**ACCOUNT, "account_holder": "Łukasz Żółć 🏖️"})
+    assert response.status_code == 200
+    assert me(client, SARA)["bank_account"]["account_holder"] == "Łukasz Żółć 🏖️"
 
 
 @pytest.mark.parametrize("headers", [{}, bearer(token(aud="anon"))])

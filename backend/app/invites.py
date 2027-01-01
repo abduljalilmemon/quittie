@@ -22,6 +22,7 @@ from app.db import get_session
 from app.errors import ApiError
 from app.groups import member_group
 from app.models import Group, GroupMember, Invite, User
+from app.rate_limit import EVERYONE, INVITE_PREVIEW, INVITES, check, limited_by
 from app.schemas import UtcDatetime
 from app.settings import settings
 
@@ -72,7 +73,7 @@ def find_invite(session: Session, token: str) -> Invite:
 @router.post("/groups/{group_id}/invites", status_code=status.HTTP_201_CREATED)
 def create_invite(
     group_id: str,
-    user: Annotated[User, Depends(current_user)],
+    user: Annotated[User, Depends(limited_by(INVITES))],
     session: Annotated[Session, Depends(get_session)],
     response: Response,
 ) -> NewInvite:
@@ -98,6 +99,7 @@ def preview_invite(
     token: str, session: Annotated[Session, Depends(get_session)], response: Response
 ) -> InvitePreview:
     """No login needed: the join page shows the group before the user logs in."""
+    check(INVITE_PREVIEW, EVERYONE)  # one limit for all: see app/rate_limit.py
     response.headers["Cache-Control"] = "no-store"  # the URL holds the token
     invite = find_invite(session, token)
     group = session.get_one(Group, invite.group_id)
@@ -119,12 +121,28 @@ def accept_invite(
 ) -> Accepted:
     response.headers["Cache-Control"] = "no-store"  # the URL holds the token
     invite = find_invite(session, token)
-    # ON CONFLICT DO NOTHING: an existing member, or two accepts at the same moment,
-    # end up as one membership row and neither request fails.
-    session.execute(
-        insert(GroupMember)
-        .values(group_id=invite.group_id, user_id=user.id)
-        .on_conflict_do_nothing(index_elements=["group_id", "user_id"])
+    # Lock the group row until commit: joins to one group take turns, so two people
+    # can't both take the last place.
+    session.execute(select(Group.id).where(Group.id == invite.group_id).with_for_update())
+    already = session.scalar(
+        select(GroupMember.user_id).where(
+            GroupMember.group_id == invite.group_id, GroupMember.user_id == user.id
+        )
     )
+    if already is None:
+        count = session.scalar(select(func.count()).where(GroupMember.group_id == invite.group_id))
+        if count >= settings.max_group_members:
+            raise ApiError(
+                409,
+                "group_full",
+                "This group is full: a group can have at most "
+                f"{settings.max_group_members} members.",
+            )
+        # ON CONFLICT DO NOTHING: two accepts by the same user end up as one row.
+        session.execute(
+            insert(GroupMember)
+            .values(group_id=invite.group_id, user_id=user.id)
+            .on_conflict_do_nothing(index_elements=["group_id", "user_id"])
+        )
     session.commit()
     return Accepted(group_id=invite.group_id)

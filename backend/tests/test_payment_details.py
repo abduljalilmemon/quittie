@@ -102,6 +102,68 @@ def test_without_bank_account_only_paypal(client, db):
     assert body["paypal_me_url"] == "https://paypal.me/saramueller/42.50EUR"
 
 
+def rename(client, gid, name):
+    response = client.patch(f"/groups/{gid}", json={"name": name}, headers=bearer(SARA))
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.parametrize(
+    ("group_name", "reference"),
+    [
+        ("🏖️ Döner & Café", "Quittie: Doener + Cafe"),
+        ("🏖️", "Quittie"),
+    ],
+)
+def test_the_reference_is_exactly_the_text_in_the_qr_code(client, db, group_name, reference):
+    gid, sara, _, _ = owing_group(client, db)
+    rename(client, gid, group_name)
+    body = details(client, JONAS, gid, sara).json()
+    assert body["reference"] == reference
+    lines = body["bank_transfer"]["girocode_payload"].split("\n")
+    assert lines[10:] == [reference]
+    # The saved name and the group name stay as typed.
+    assert body["bank_transfer"]["account_holder"] == "Sara Müller"
+    assert lines[5] == "Sara Müller"  # umlauts stay in the name: banks compare it
+    group = client.get(f"/groups/{gid}", headers=bearer(SARA)).json()
+    assert group["name"] == group_name
+
+
+def test_the_qr_code_has_the_bank_safe_name_but_the_api_the_saved_one(client, db):
+    gid, sara, _, _ = owing_group(client, db, bank=False)
+    body = {"account_holder": "Łukasz Weiß", "iban": IBAN}
+    assert client.put("/me/bank-account", json=body, headers=bearer(SARA)).status_code == 200
+    transfer = details(client, JONAS, gid, sara).json()["bank_transfer"]
+    assert transfer["account_holder"] == "Łukasz Weiß"
+    assert transfer["girocode_payload"].split("\n")[5] == "Lukasz Weiß"
+
+
+@pytest.mark.parametrize(
+    "old_account",
+    [
+        # saved before the length check: valid checksum, one digit too many for Germany
+        {"account_holder": "Sara Müller", "iban": "DE813704004405320130000"},
+        # saved before SEPA-only: Pakistan
+        {"account_holder": "Sara Müller", "iban": "PK36SCBL0000001123456702"},
+        # saved before the Latin-letters rule
+        {"account_holder": "李明", "iban": IBAN},
+    ],
+)
+def test_an_old_account_that_breaks_the_new_rules_gives_no_bank_transfer(
+    client, db, old_account, caplog
+):
+    gid, sara, _, _ = owing_group(client, db, bank=False)
+    db.add(BankAccount(user_id=sara, bic=None, **old_account))  # straight in, as saved back then
+    db.flush()
+    response = details(client, JONAS, gid, sara)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["bank_transfer"] is None
+    assert body["paypal_me_url"] == "https://paypal.me/saramueller/42.50EUR"  # PayPal still works
+    assert body["reference"] == "Quittie: Flat 4B"
+    assert old_account["iban"] not in caplog.text
+    assert old_account["account_holder"] not in caplog.text
+
+
 def test_a_deleted_user_has_no_payment_details(client, db):
     gid, (jonas,) = setup_group(client, db, JONAS)
     gone = uuid.uuid4()

@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     # Staging and production must set DATABASE_URL.
     database_url: str = "postgresql+psycopg://quittie:quittie@localhost:5432/quittie"
 
+    # Every API query stops after this many milliseconds and the request answers 503.
+    # Migrations have no limit (app/db.py, migration_engine).
+    db_statement_timeout_ms: int = 10_000
+
     # Supabase project URL, e.g. https://abcd1234.supabase.co. Access tokens are checked
     # against its public keys (JWKS), which needs no secret. Empty: every request 500s.
     supabase_url: str = ""
@@ -37,6 +41,13 @@ class Settings(BaseSettings):
     receipt_scans_per_day: int = 100  # all users together: caps the cost
     receipt_max_bytes: int = 10 * 1024 * 1024
     receipt_max_megapixels: int = 50
+
+    # Joining a group with this many members answers 409 group_full. Groups that
+    # already have more keep working; only new joins are refused.
+    max_group_members: int = 50
+
+    # Rate limits in memory (app/rate_limit.py). Only for tests and emergencies: off.
+    rate_limits: bool = True
 
     # Web origins allowed to call the API from a browser (CORS), comma-separated.
     # The default is the Next.js dev server (frontend/, `npm run dev`).

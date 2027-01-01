@@ -10,6 +10,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+from pydantic_core import PydanticCustomError
 from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -17,7 +18,8 @@ from sqlalchemy.orm import Session
 from app.auth import current_user, lock_live_user
 from app.db import get_session
 from app.models import BankAccount, User
-from app.payments.girocode import GiroCodeError, normalize_bic, normalize_iban
+from app.payments.girocode import GiroCodeError, has_latin_letters, normalize_bic, normalize_iban
+from app.rate_limit import BANK_ACCOUNT, check
 
 router = APIRouter()
 
@@ -42,6 +44,17 @@ class BankAccountIn(BaseModel):
     iban: str
     bic: str | None = None
 
+    @field_validator("account_holder")
+    @classmethod
+    def usable_in_a_girocode(cls, value: str) -> str:
+        # Saved as typed; the GiroCode gets the bank-safe form (é -> e, emoji removed).
+        # If that leaves no letter, no bank could take the name.
+        if not has_latin_letters(value):
+            raise PydanticCustomError(
+                "latin_letters", "Please type your name in Latin letters, as on your bank card."
+            )
+        return value
+
     @field_validator("iban", mode="before")
     @classmethod
     def valid_iban(cls, value: object) -> str:
@@ -52,6 +65,12 @@ class BankAccountIn(BaseModel):
         except GiroCodeError as error:  # fixed texts: never the IBAN itself
             if "checksum" in str(error):
                 raise ValueError("IBAN checksum is wrong.") from None
+            if "SEPA" in str(error):
+                raise ValueError(
+                    "This IBAN is from a country outside SEPA, so it can't be paid by GiroCode."
+                ) from None
+            if "length" in str(error):
+                raise ValueError("This IBAN has the wrong length for its country.") from None
             raise ValueError("This isn't a valid IBAN.") from None
 
     @field_validator("bic", mode="before")
@@ -90,6 +109,8 @@ def put_bank_account(
     session: Annotated[Session, Depends(get_session)],
     response: Response,
 ) -> BankAccountOut:
+    # Counted only once the body is valid: a mistyped IBAN doesn't use up the saves.
+    check(BANK_ACCOUNT, str(user.id))
     lock_live_user(session, user)
     save_bank_account(session, user, body)
     session.commit()

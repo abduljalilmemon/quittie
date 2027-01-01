@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import threading
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -25,6 +26,15 @@ def invite(client, group_id, tok=SARA) -> dict:
     response = client.post(f"/groups/{group_id}/invites", headers=bearer(tok))
     assert response.status_code == 201, response.text
     return response.json()
+
+
+def is_group_lock(statement: str) -> bool:
+    flat = " ".join(statement.upper().split())
+    return "FROM GROUPS" in flat and flat.endswith("FOR UPDATE")
+
+
+def accept(client, link, tok):
+    return client.post(f"/invites/{link}/accept", headers=bearer(tok))
 
 
 def parse(timestamp: str) -> datetime:
@@ -162,8 +172,8 @@ def test_two_accepts_at_the_same_moment_add_the_member_once(migrated, monkeypatc
     results = []
 
     def wait_for_the_other(conn, cursor, statement, *args):
-        # Both requests have passed every check and now insert at the same moment.
-        if statement.lstrip().upper().startswith("INSERT INTO GROUP_MEMBERS"):
+        # Both requests have found the invite and now lock the group at the same moment.
+        if is_group_lock(statement):
             both_inserting.wait()
 
     def accept(tok):
@@ -197,4 +207,122 @@ def test_two_accepts_at_the_same_moment_add_the_member_once(migrated, monkeypatc
             session.execute(delete(GroupMember).where(GroupMember.group_id.in_(gids)))
             session.execute(delete(Group).where(Group.id.in_(gids)))
             session.execute(delete(User).where(User.id.in_([sara, jonas])))
+            session.commit()
+
+
+# --- at most MAX_GROUP_MEMBERS members (issue #34) ---
+
+
+def test_at_most_50_members_by_default():
+    assert Settings.model_fields["max_group_members"].default == 50
+
+
+def test_joining_a_full_group_is_409_group_full(client, db, monkeypatch):
+    monkeypatch.setattr(settings, "max_group_members", 3)
+    group = create_group(client, SARA)
+    link = invite(client, group["id"])["token"]
+    for tok in (JONAS, LEA):
+        assert accept(client, link, tok).status_code == 200
+    response = accept(client, link, token(user_metadata={"name": "Ben"}))
+    assert response.status_code == 409
+    assert response.json() == {
+        "error": {
+            "code": "group_full",
+            "message": "This group is full: a group can have at most 3 members.",
+        }
+    }
+    members = select(func.count()).where(GroupMember.group_id == uuid.UUID(group["id"]))
+    assert db.scalar(members) == 3
+
+
+def test_a_member_who_opens_the_link_again_still_gets_the_normal_answer(client, monkeypatch):
+    monkeypatch.setattr(settings, "max_group_members", 2)
+    group = create_group(client, SARA)
+    link = invite(client, group["id"])["token"]
+    assert accept(client, link, JONAS).status_code == 200  # now full
+    for tok in (JONAS, SARA):
+        response = accept(client, link, tok)
+        assert response.status_code == 200
+        assert response.json() == {"group_id": group["id"]}
+
+
+def test_a_group_already_over_the_limit_keeps_working(client, db, monkeypatch):
+    group = create_group(client, SARA)
+    link = invite(client, group["id"])["token"]
+    for tok in (JONAS, LEA):
+        accept(client, link, tok)
+    monkeypatch.setattr(settings, "max_group_members", 2)  # lowered later: 3 > 2
+    gid = group["id"]
+    assert client.get(f"/groups/{gid}", headers=bearer(LEA)).status_code == 200
+    lea = user_id(client, LEA)
+    expense = {
+        "title": "Pizza",
+        "amount_cents": 3000,
+        "date": "2026-12-20",
+        "paid_by_id": str(lea),
+        "split": {"type": "equal", "participant_ids": [str(lea)]},
+    }
+    response = client.post(f"/groups/{gid}/expenses", json=expense, headers=bearer(LEA))
+    assert response.status_code == 201, response.text
+    assert invite(client, gid, LEA)["token"]
+    assert accept(client, link, JONAS).status_code == 200  # already a member
+    assert accept(client, link, token()).status_code == 409  # only new joins are refused
+
+
+def test_two_people_cannot_both_take_the_last_place(migrated, monkeypatch):
+    """Two real requests in parallel, each with its own connection and transaction."""
+    monkeypatch.setattr(settings, "supabase_url", "https://test.supabase.co")
+    monkeypatch.setattr(settings, "max_group_members", 2)
+    jwks = JwksCache(fetch=lambda: jwk_set((KEY, "k1")))
+    app.dependency_overrides[get_jwks] = lambda: jwks
+    sara, jonas, lea = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    toks = {u: token(sub=str(u)) for u in (sara, jonas, lea)}
+    client = TestClient(app)
+    both_found_it = threading.Barrier(2, timeout=10)
+    waited = set()
+    results = {}
+
+    def wait_for_the_other(conn, cursor, statement, *args):
+        flat = " ".join(statement.upper().split())
+        if "FROM INVITES" in flat and threading.get_ident() not in waited:
+            waited.add(threading.get_ident())  # only the first lookup, not reloads
+            both_found_it.wait()  # both start at the same moment, before any lock
+
+    def slow_count(conn, cursor, statement, *args):
+        flat = " ".join(statement.upper().split())
+        if flat.startswith("SELECT COUNT(*)") and "GROUP_MEMBERS" in flat:
+            time.sleep(0.5)  # without the lock, both would count 1 member here
+
+    def join(u):
+        results[u] = accept(client, link, toks[u])
+
+    try:
+        for u in (jonas, lea):
+            client.get("/me", headers=bearer(toks[u]))
+        group = create_group(client, toks[sara])["id"]
+        link = invite(client, group, toks[sara])["token"]
+        event.listen(engine, "before_cursor_execute", wait_for_the_other)
+        event.listen(engine, "after_cursor_execute", slow_count)
+        try:
+            threads = [threading.Thread(target=join, args=(u,)) for u in (jonas, lea)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+        finally:
+            event.remove(engine, "before_cursor_execute", wait_for_the_other)
+            event.remove(engine, "after_cursor_execute", slow_count)
+        assert sorted(r.status_code for r in results.values()) == [200, 409]
+        with SessionLocal() as session:
+            count = select(func.count()).where(GroupMember.group_id == uuid.UUID(group))
+            assert session.scalar(count) == 2
+    finally:
+        app.dependency_overrides.clear()
+        with SessionLocal() as session:
+            mine = select(Group.id).join(GroupMember).where(GroupMember.user_id == sara)
+            gids = session.scalars(mine).all()
+            session.execute(delete(Invite).where(Invite.group_id.in_(gids)))
+            session.execute(delete(GroupMember).where(GroupMember.group_id.in_(gids)))
+            session.execute(delete(Group).where(Group.id.in_(gids)))
+            session.execute(delete(User).where(User.id.in_([sara, jonas, lea])))
             session.commit()

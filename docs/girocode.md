@@ -58,10 +58,44 @@ Quittie: WG Einkauf
 
 (This is the standard example IBAN used in documentation, not a real account.)
 
+### Which IBANs (SEPA only)
+
+A GiroCode is a SEPA credit transfer, so we only accept IBANs from SEPA countries, each with its exact length. That's checked when a bank account is saved and again when a GiroCode is made (`normalize_iban`, `SEPA_IBAN_LENGTHS` in `backend/app/payments/girocode.py`).
+
+- **Countries:** from the EPC's official list, [EPC409-09 "EPC List of SEPA Scheme Countries", version 8.0 of 24 December 2025](https://www.europeanpaymentscouncil.eu/document-library/other/epc-list-sepa-scheme-countries) ([PDF](https://www.europeanpaymentscouncil.eu/sites/default/files/kb/file/2025-12/EPC409-09%20EPC%20List%20of%20SEPA%20Scheme%20Countries%20v8.0.pdf)). That's 41 countries: 27 EU, 3 EEA and 11 others, including Albania, Montenegro, Moldova and North Macedonia (from 5 October 2025) and Serbia (from May 2026). Gibraltar, a territory with its own IBAN code (GI), makes 42 IBAN codes in total.
+- **Lengths:** for example DE 22, AT 20, FR 27, NO 15, MT 31. All 42 were checked against the `iban.dat` file of [python-stdnum](https://github.com/arthurdejong/python-stdnum/blob/master/stdnum/iban.dat), which is generated from the [SWIFT IBAN Registry](https://www.swift.com/standards/data-standards/iban) (release 101), and match. We did not read SWIFT's own registry file. When SWIFT publishes a new release, compare again.
+- **Territories use another country's IBAN code** (EPC409-09, section 5):
+  - Åland uses FI.
+  - French Guiana, Guadeloupe, Martinique, Mayotte, Réunion, Saint Barthélemy, Saint Martin and Saint Pierre and Miquelon use FR.
+  - Guernsey, Jersey and the Isle of Man use GB.
+  - The Azores and Madeira use PT, and the Canary Islands use ES.
+
+  Their own ISO codes (GP, GG, AX …) are never an IBAN prefix and are refused.
+- When the EPC publishes a new version of the list, update the table and the test `tests/test_girocode_sepa.py`.
+
+### Bank-safe name and reference
+
+SEPA guarantees only a basic Latin character set: `a–z A–Z 0–9 / - ? : ( ) . , ' +` and the space. Anything else may be refused or garbled by a bank. The GiroCode therefore gets a converted copy of the name and the reference. **What's saved and shown in the app stays as typed.**
+
+| | Name (account holder) | Reference |
+| --- | --- | --- |
+| `ä ö ü Ä Ö Ü ß` | **kept**: banks compare the name with the account (Verification of Payee) | spelled out: `ae oe ue Ae Oe Ue ss`, since a bank outside Germany may not accept umlauts and nobody checks the reference |
+| Accented letters (`é ż ć ë`) | the letter without the accent: `José` becomes `Jose`. An accent with no ready-made letter (Yoruba `Ọ̀`) is dropped too, never turned into a space | the same |
+| Letters without a base letter | `Ł` → `L`, `Ø` → `O`, `Æ` → `AE`, `Đ` → `D`, `Þ` → `TH` … | the same |
+| `&` | `+` | `+` |
+| Typographic hyphens, dashes and apostrophes (`‐ ‑ – — ’`) | `-` and `'` | the same |
+| Emoji, other scripts, other symbols | removed (spaces collapsed) | removed |
+
+- **Saving a bank account** is refused if the converted name has no letter left, for example a name only in Chinese characters: *"Please type your name in Latin letters, as on your bank card."*
+- **The reference** is `Quittie: <group name>`, converted, so `🏖️ Döner & Café` becomes `Quittie: Doener + Cafe`. If nothing usable is left of the group name (only emoji, for example), it's just `Quittie`. `reference` in the API is exactly the text in the GiroCode, also when it had to be shortened to fit 331 bytes.
+- **An account saved before these rules** that breaks them (for example a non-SEPA IBAN) gives no GiroCode: `bank_transfer` is `null` and PayPal.me and cash still work. It's never an error 500. The log says only that a saved account couldn't make a GiroCode, without the IBAN or the name.
+- We haven't checked how the banks' name check treats names without their accents, so `Jose` vs. `José` may give a warning. Users with such names should type them as on their bank card.
+
 ### What to test
 
 - Amounts: 1 cent (`EUR0.01`), whole euros (we always write 2 decimals: `EUR10.00`), the maximum, and that 0 and negative amounts are rejected.
-- Names longer than 70 characters (cut them, at a character boundary, not mid-UTF-8), names with umlauts.
+- Names longer than 70 characters (cut them, at a character boundary, not mid-UTF-8), names with umlauts, accents, emoji and other scripts (see "Bank-safe name and reference").
+- IBANs from every SEPA country with the right length, one character too few or too many, territory codes, and countries outside SEPA.
 - Remittance text longer than 140 characters is cut.
 - A line break typed by the user in the name or text is removed (it would shift every field after it).
 - The IBAN checksum (mod 97) is checked before we make a code. A missing IBAN means no GiroCode, so show the PayPal.me link or "ask for bank details".

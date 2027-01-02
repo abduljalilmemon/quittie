@@ -50,11 +50,11 @@ Add packages with `npx expo install <package>` (or `npx @expo/agent-cli install 
 | Path | What |
 | --- | --- |
 | `src/app/` | Screens only (Expo Router: each file is a route). Keep them thin. `(app)/` holds the screens that need a login; `_layout.tsx` guards them |
-| `src/components/` | Shared UI: `AppText`, `Button`, `Card`, `AmountText`, `BalanceChip`, `Avatar`, `TextField`, `Screen`, `FormAlert`, `TextLink`, `LogoMark` |
+| `src/components/` | Shared UI: `AppText`, `Button`, `Card`, `AmountText`, `BalanceChip`, `Avatar`, `TextField`, `Screen`, `FormAlert`, `TextLink`, `LogoMark`, `LoadState` (loading and error), `PressableRow` |
 | `src/theme/` | Colors, type and spacing from the design. Components use these names, never raw hex values |
 | `src/lib/` | `money.ts` (amounts in integer cents), `config.ts` (settings), `supabase.ts` (login client), small hooks |
 | `src/api/` | `apiFetch`: calls the backend with the login token, timeout, one retry on 503 for reads, logout on 401 |
-| `src/features/` | One folder per feature, each with its API calls, hooks and components: `auth` (log in, sign up, password reset, session), `profile` (`/me`), `setup`. Groups, expenses and settle-up come with the next PRs |
+| `src/features/` | One folder per feature, each with its API calls, hooks and components: `auth` (log in, sign up, password reset, session), `home` (`/dashboard`), `groups` (list, create, balances), `profile` (`/me`), `setup`. Expenses, invites and settle-up come with the next PRs |
 | `assets/` | App icon and splash image (Expo's placeholders for now) |
 
 Tests sit next to the code they test (`*.test.ts(x)`).

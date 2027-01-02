@@ -11,7 +11,7 @@ Owner: `area:platform`. Where the web app, backend, database and login run, and 
 | Login | [Supabase Auth](https://supabase.com/docs/guides/auth) | Free |
 | Web app (Next.js, `frontend/`) | [Vercel](https://vercel.com), Shaheryar's account | Hobby (free) |
 
-The backend is live since 24 Dec 2026: https://quittie.onrender.com/health. The web app is live at https://quittie.vercel.app, but it doesn't call the backend yet.
+The backend is live since 24 Dec 2026: https://quittie.onrender.com/health. The web app is live at https://quittie.vercel.app and uses the backend since 25 Dec 2026.
 
 **Why:** it costs nothing, needs no credit card, and keeps the backend and our data (names, IBANs) in the EU. The catches:
 
@@ -54,8 +54,7 @@ The web app needs `NEXT_PUBLIC_API_URL` set to `https://quittie.onrender.com` on
 ## Open points before the beta (31 Jan)
 
 1. **Our own email sender for Supabase.** Supabase's built-in email is for testing only and sends very few emails per hour. Sign-up and password-reset emails for 20 beta users need custom SMTP.
-2. **The same Postgres version everywhere.** Locally (`backend/docker-compose.yml`) and in CI (`.github/workflows/ci.yml`) we use Postgres 17. Neon runs 18. Move local and CI to 18, so tests run on what production runs.
-3. **A backup plan.** Neon Free can only restore a few hours back. Decide on a regular `pg_dump` (for example a scheduled GitHub Action, with the dump encrypted, because it contains IBANs) and try one restore before the beta.
+2. **A backup plan.** Neon Free can only restore a few hours back. Decide on a regular `pg_dump` (for example a scheduled GitHub Action, with the dump encrypted, because it contains IBANs) and try one restore before the beta.
 
 ## Comparison (checked 21 Dec 2026)
 
